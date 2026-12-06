@@ -7,7 +7,7 @@ OUT="${OUT:-$TOP/out}"
 JOBS="${JOBS:-$(getconf _NPROCESSORS_ONLN 2>/dev/null || echo 1)}"
 SOURCES_SHA256="$TOP/toolchains/sources.sha256"
 
-# shellcheck source=../versions.lock
+# shellcheck source=versions.lock
 source "$TOP/versions.lock"
 
 log() { printf '[%s] %s\n' "$(basename "$0")" "$*" >&2; }

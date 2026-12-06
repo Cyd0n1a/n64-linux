@@ -11,6 +11,7 @@
 #   BR2_DL_DIR            download cache (default: out/dl/buildroot)
 #   JOBS                  parallel jobs
 
+# shellcheck source=toolchains/lib.sh
 source "$(dirname "$0")/lib.sh"
 
 BR_SRC="$OUT/buildroot-src"

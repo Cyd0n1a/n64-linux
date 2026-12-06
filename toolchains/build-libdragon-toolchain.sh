@@ -19,6 +19,7 @@
 #   JOBS         parallel jobs
 #   STRICT_HASHES=1  fail instead of recording an unpinned hash
 
+# shellcheck source=toolchains/lib.sh
 source "$(dirname "$0")/lib.sh"
 
 PREFIX="${PREFIX:-$OUT/toolchains/libdragon}"
