@@ -1,0 +1,36 @@
+# N64 Linux with a libdragon boot stage
+
+Current mainline Linux on a retail Nintendo 64 with the Expansion Pak,
+booted by libdragon's open-source IPL3 and a small libdragon loader, built
+from pinned sources by one set of scripts. See [DESIGN.md](DESIGN.md).
+
+## Status
+
+Phase 0 (repository skeleton, pinned versions, toolchains, ISA checker).
+
+## Quick start
+
+```sh
+git clone --recurse-submodules <this repository>
+cd n64linux
+make docker-pin          # once, on a host that can reach Docker Hub
+make docker-toolchains   # build both toolchains in the pinned container
+make docker-check        # unit tests and ISA checks
+```
+
+Without Docker, `make toolchains` and `make check` run directly on a
+Debian or Ubuntu host with the packages listed in the Dockerfile.
+
+## Layout
+
+| Path | Contents |
+|---|---|
+| `versions.lock` | Every pinned version and commit |
+| `toolchains/` | Toolchain build scripts and source hashes |
+| `third_party/libdragon/` | libdragon at the pinned commit (submodule) |
+| `rootfs/` | Buildroot external tree, defconfigs and patches |
+| `kernel/` | Kernel config fragment and patch series (phase 1+) |
+| `loader/` | `n64boot` (phase 2) |
+| `tools/` | `check-isa.py` and, later, ROM tools; tests in `tools/tests/` |
+| `docs/` | Measurements, boot logs, upstream material |
+| `out/` | Build output (git-ignored) |

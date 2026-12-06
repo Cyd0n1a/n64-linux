@@ -1,0 +1,32 @@
+Subject: [PATCH] mips: make -march=vr4300 imply -mfix4300
+
+Early VR4300 silicon can corrupt a multiply that immediately follows a
+floating-point multiply. GCC already has -mfix4300, which places a NOP
+after mul.s/mul.d, but it is opt-in. Add it to the MIPS driver self
+specs, keyed on -march=vr4300, so every compilation for the VR4300 gets
+it, including libgcc and the C library built by the toolchain itself.
+
+Equivalent to the spec libdragon adds to its bare-metal mips64-elf
+toolchain (tools/build-toolchain.sh, commit 39d0d609), moved to
+BASE_DRIVER_SELF_SPECS so that it also applies to mips*-linux targets.
+
+---
+--- a/gcc/config/mips/mips.h
++++ b/gcc/config/mips/mips.h
+@@ -944,7 +944,15 @@
+   MIPS_ASE_DSP_SPEC, 		\
+   MIPS_ASE_LOONGSON_MMI_SPEC,	\
+   MIPS_ASE_LOONGSON_EXT_SPEC,	\
+-  MIPS_ASE_MSA_SPEC
++  MIPS_ASE_MSA_SPEC,		\
++  MIPS_VR4300_MULFIX_SPEC
++
++/* Enable the VR4300 multiplication erratum workaround whenever code is
++   generated for the VR4300, unless explicitly disabled.  Option defaults
++   (--with-arch) are applied before driver self specs, so this also
++   covers a compiler configured with --with-arch=vr4300.  */
++#define MIPS_VR4300_MULFIX_SPEC \
++  "%{march=vr4300:%{!mno-fix4300:%{!mfix4300:-mfix4300}}}"
+ 
+ 
+ #define MIPS_ASE_DSP_SPEC \

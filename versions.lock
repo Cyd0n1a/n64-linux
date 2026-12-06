@@ -1,0 +1,62 @@
+# versions.lock - every pinned version in the project (DESIGN.md G3).
+#
+# Format: KEY=VALUE, no spaces around '=', no quotes. Parsed by both
+# GNU make (`include`) and bash (`source`), so keep it to that subset.
+# Comments explain where each pin was verified.
+
+# ---------------------------------------------------------------------
+# Linux kernel (mainline stable at project start, 6 Dec 2026)
+# ---------------------------------------------------------------------
+LINUX_VERSION=7.3.8
+# Canonical stable tree. LINUX_GIT_MIRROR overrides the fetch URL only;
+# the commit below is always verified, so a mirror cannot substitute code.
+LINUX_GIT_URL=https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git
+LINUX_GIT_TAG=v7.3.8
+# Commit the v7.3.8 tag points to (peeled), checked via git ls-remote.
+LINUX_GIT_COMMIT=5c986616994475d0e5f56f22dfddd2fadcd2c07b
+
+# ---------------------------------------------------------------------
+# libdragon (loader only; never linked into kernel or userland)
+# ---------------------------------------------------------------------
+# Upstream archived; final 'preview' commit, 15 Sep 2026. Vendored as the
+# submodule third_party/libdragon. Repoint the submodule URL when the D1
+# mirror exists; the commit stays the same.
+LIBDRAGON_BRANCH=preview
+LIBDRAGON_COMMIT=39d0d6096130836a65710da6730290701d060272
+
+# Bare-metal toolchain versions. These are set inside libdragon's
+# tools/build-toolchain.sh at the commit above; they are repeated here so
+# the lock file is complete, and the build fails if the two disagree.
+LIBDRAGON_GCC_VERSION=16.2.0
+LIBDRAGON_BINUTILS_VERSION=2.45
+LIBDRAGON_NEWLIB_VERSION=4.4.0.20231231
+LIBDRAGON_GMP_VERSION=6.3.0
+LIBDRAGON_MPC_VERSION=1.3.1
+LIBDRAGON_MPFR_VERSION=4.2.1
+
+# ---------------------------------------------------------------------
+# Buildroot (Linux toolchain and root filesystem)
+# ---------------------------------------------------------------------
+BUILDROOT_VERSION=2026.11
+BUILDROOT_GIT_URL=https://gitlab.com/buildroot.org/buildroot.git
+BUILDROOT_GIT_TAG=2026.11
+BUILDROOT_GIT_COMMIT=fdd5941e9753447802dc5fdcd67da3fc31f86659
+
+# Package versions as selected in rootfs/configs/*_defconfig. Buildroot
+# verifies each download against its own .hash files.
+BR_GCC_VERSION=16.2.0
+BR_BINUTILS_VERSION=2.45.1
+BR_MUSL_VERSION=1.2.6
+BR_BUSYBOX_VERSION=1.38.0
+# Buildroot 2026.11's 7.3-series headers. Userspace ABI headers do not
+# change within a stable series; this avoids an unhashed custom download.
+BR_KERNEL_HEADERS_VERSION=7.3.7
+
+# ---------------------------------------------------------------------
+# Host environment (Dockerfile)
+# ---------------------------------------------------------------------
+DOCKER_BASE_IMAGE=debian:trixie-slim
+# Image digest (sha256:...). Empty until first pinned with `make docker-pin`
+# on a host that can reach Docker Hub; the Dockerfile build then uses
+# DOCKER_BASE_IMAGE@DOCKER_BASE_DIGEST.
+DOCKER_BASE_DIGEST=

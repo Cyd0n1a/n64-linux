@@ -1,0 +1,3 @@
+# Only docker/ca/ is copied into the image; keep the build context small.
+*
+!docker/

@@ -1,0 +1,7 @@
+/out/
+*.z64
+*.n64
+*.v64
+__pycache__/
+*.pyc
+/docker/ca/*.crt

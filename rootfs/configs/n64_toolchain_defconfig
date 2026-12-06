@@ -1,0 +1,30 @@
+# Buildroot defconfig for the N64 Linux toolchain only (DESIGN.md 6.1,
+# toolchain 2). Built with `make toolchain`; the Phase 1 rootfs defconfig
+# will start from these same lines so both use one toolchain definition.
+#
+# Versions here must agree with versions.lock (checked by
+# toolchains/build-linux-toolchain.sh).
+
+# Target: VR4300, big-endian MIPS64, N32 userland, hard float.
+# BR2_mips_vr4300 comes from rootfs/buildroot-patches/0001-*.patch.
+BR2_mips64=y
+BR2_mips_vr4300=y
+BR2_MIPS_NABI32=y
+# Buildroot defaults every MIPS target to soft float; the VR4300 has an
+# FPU, and DESIGN.md 6.1 (-mfix4300 for userland) assumes hard float.
+# BR2_MIPS_SOFT_FLOAT is not set
+
+# Internal toolchain: musl, GCC 16.2.0, binutils 2.45.1, 7.3 headers.
+BR2_TOOLCHAIN_BUILDROOT_MUSL=y
+BR2_KERNEL_HEADERS_7_3=y
+BR2_BINUTILS_VERSION_2_45_X=y
+BR2_GCC_VERSION_16_X=y
+
+# Static userland by default (decision D4).
+BR2_STATIC_LIBS=y
+
+# Patches: GCC driver spec making -march=vr4300 imply -mfix4300.
+BR2_GLOBAL_PATCH_DIR="$(BR2_EXTERNAL_N64LINUX_PATH)/patches"
+
+# Every download must match a Buildroot .hash entry.
+BR2_DOWNLOAD_FORCE_CHECK_HASHES=y

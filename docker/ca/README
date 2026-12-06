@@ -1,0 +1,3 @@
+Optional: put *.crt files here (for example a TLS-intercepting proxy CA)
+before `make docker-image`. They are installed into the build container.
+*.crt files in this directory are git-ignored.

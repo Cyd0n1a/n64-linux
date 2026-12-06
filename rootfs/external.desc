@@ -1,0 +1,2 @@
+name: N64LINUX
+desc: N64 Linux root filesystem and toolchain (see DESIGN.md 6.5)

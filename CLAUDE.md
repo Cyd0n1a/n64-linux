@@ -1,0 +1,48 @@
+# Working rules for Claude Code
+
+DESIGN.md is the specification. This file is the short version of its
+section 15 plus practical notes. If the two disagree, DESIGN.md wins.
+
+## Rules
+
+- Work through the phases in DESIGN.md section 9 in order. Do not start a
+  phase until the previous one's acceptance criteria are met or the human
+  lead waives them. Do not add features outside the current phase without
+  asking.
+- Read the relevant kernel and libdragon source before relying on any fact
+  in DESIGN.md section 4. If a fact is wrong, correct DESIGN.md in the same
+  change.
+- libdragon never runs alongside the kernel: it is never linked into the
+  kernel or into userland (DESIGN.md section 2).
+- Respect the licence gates (DESIGN.md section 10). When unsure, stop and
+  ask. Do not copy from clbr/n64bootloader (GPL-3.0) or libcart until the
+  relevant decision (D2, D5) is made.
+- Kernel changes: small, separately reviewable patches in kernel/patches/,
+  upstream-style commit messages, GPL-2.0, `checkpatch.pl --strict` clean.
+- Never commit built ROMs, Nintendo boot code, CIC data or anything taken
+  from a retail cartridge.
+- When a step needs an emulator or hardware, stop and hand over with exact
+  instructions: what to run and what output to capture (DESIGN.md 11).
+- Documentation and comments: UK English, plain hyphens, no em-dashes.
+
+## Practical notes
+
+- All pins live in `versions.lock`. Scripts read it and fail on any
+  disagreement (libdragon's toolchain script, Buildroot package versions,
+  resolved Buildroot `.config`, git commits).
+- `make test` runs the Python unit tests; `make check` also ISA-checks
+  whatever has been built. Run `make test` after touching `tools/`.
+- `tools/check-isa.py` is the MIPS III gate. Any new ELF the build
+  produces (kernel, loader, rootfs) must be added to `check` in the
+  Makefile. Exempt data-in-text only via an allow-list file with a
+  comment per entry, never by weakening the decoder.
+- Toolchain source hashes: `toolchains/sources.sha256` (libdragon
+  toolchain, trust on first use; commit the file after the first
+  successful download) and Buildroot's own `.hash` files (Linux
+  toolchain). `STRICT_HASHES=1` makes an unpinned download an error.
+- Patches to Buildroot itself go in `rootfs/buildroot-patches/`. Patches
+  to Buildroot packages go in `rootfs/patches/<package>/<version>/`
+  (`BR2_GLOBAL_PATCH_DIR`).
+- The libdragon submodule URL points at upstream until the D1 mirror
+  exists. Repoint with `git submodule set-url third_party/libdragon <url>`;
+  the pinned commit does not change.
