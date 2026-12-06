@@ -1,11 +1,13 @@
 # N64 Linux - top-level build (DESIGN.md 6.6).
 #
 #   make toolchains        both toolchains (phase 0)
+#   make kernel            out/kernel/vmlinux.32 (phase 1)
+#   make rootfs            out/rootfs/rootfs.squashfs (phase 1)
 #   make check             unit tests, plus check-isa over built artefacts
 #   make docker-<target>   run any target inside the pinned build container
 #
-# Phase 1+ targets exist so the interface is stable; they fail with a
-# pointer to the phase that implements them.
+# Targets for later phases exist so the interface is stable; they fail
+# with a pointer to the phase that implements them.
 
 TOP := $(abspath $(dir $(lastword $(MAKEFILE_LIST))))
 include $(TOP)/versions.lock
@@ -33,23 +35,33 @@ toolchain-linux:
 test:
 	$(PYTHON) -m unittest discover -s $(TOP)/tools/tests
 
-# ISA-check whatever has been built so far. Later phases add the kernel,
-# loader and rootfs here.
-ISA_ARTEFACTS = $(wildcard $(OUT)/build/smoke-libdragon/t.o $(OUT)/build/smoke-linux/t)
+# ISA-check whatever has been built so far. The kernel is checked with
+# kernel/isa-allow.txt (runtime-guarded code for absent CPU features);
+# everything else must be clean with no allow-list.
+CHECK_ISA = $(PYTHON) $(TOP)/tools/check-isa.py -q
+ISA_SMOKE = $(wildcard $(OUT)/build/smoke-libdragon/t.o $(OUT)/build/smoke-linux/t)
+ISA_KERNEL = $(wildcard $(OUT)/kernel/vmlinux $(OUT)/kernel/vmlinux.32)
+# Only once a rootfs image exists: a partial Buildroot run leaves an empty target/.
+ISA_ROOTFS = $(if $(wildcard $(OUT)/rootfs/rootfs.squashfs),$(OUT)/build/buildroot/target)
 
 check-isa-artefacts:
-	@if [ -n "$(strip $(ISA_ARTEFACTS))" ]; then \
-		$(PYTHON) $(TOP)/tools/check-isa.py $(ISA_ARTEFACTS); \
-	else \
-		echo "check-isa: no built artefacts yet (run make toolchains)"; \
-	fi
+	@if [ -z "$(strip $(ISA_SMOKE)$(ISA_KERNEL)$(ISA_ROOTFS))" ]; then \
+		echo "check-isa: no built artefacts yet"; fi
+	$(if $(strip $(ISA_SMOKE)),$(CHECK_ISA) $(ISA_SMOKE))
+	$(if $(strip $(ISA_KERNEL)),$(CHECK_ISA) --allow $(TOP)/kernel/isa-allow.txt $(ISA_KERNEL))
+	$(if $(strip $(ISA_ROOTFS)),$(CHECK_ISA) $(ISA_ROOTFS))
 
 check: test check-isa-artefacts
 
-# --- Later phases (not implemented yet) ----------------------------------
+# --- Phase 1 -------------------------------------------------------------
 
-kernel rootfs:
-	@echo "make $@: not implemented yet (DESIGN.md phase 1)"; exit 1
+kernel:
+	$(TOP)/kernel/build.sh
+
+rootfs:
+	$(TOP)/rootfs/build.sh
+
+# --- Later phases (not implemented yet) ----------------------------------
 
 loader rom:
 	@echo "make $@: not implemented yet (DESIGN.md phase 2)"; exit 1
@@ -61,7 +73,8 @@ measure-static:
 
 # Removes build trees but keeps downloads and installed toolchains.
 clean:
-	rm -rf $(OUT)/build $(OUT)/stamps/buildroot-patched $(OUT)/buildroot-src
+	rm -rf $(OUT)/build $(OUT)/kernel $(OUT)/rootfs $(OUT)/buildroot-src $(OUT)/linux-src \
+		$(OUT)/stamps/buildroot-patched $(OUT)/stamps/kernel-patched
 
 # Removes everything under out/, including downloads and toolchains.
 distclean:

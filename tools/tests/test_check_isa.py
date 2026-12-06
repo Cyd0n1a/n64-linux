@@ -148,8 +148,16 @@ NOT_MIPS3 = {
     "sqrt.d ft!=0": (FP(FMT_D, 3, 2, 0, 0x04), "reserved"),
     "mfc1 low bits": (R(0x11, 0x00, 2, 0, 0, 0) | 1, "reserved"),
     "tlbwi junk": (0x42000002 | (1 << 10), "reserved"),
-    "bc0f": (R(0x10, 0x08, 0, 0, 0, 0), "reserved"),
+    "bc0f / mftr": (R(0x10, 0x08, 0, 0, 0, 0), "ase"),  # same encoding
     "deret": (0x4200001F, "mips32r1"),
+    "mfhi ac1": (R(0, 1, 0, 3, 0, 0x10), "ase"),
+    "mtlo ac2": (R(0, 6, 0, 2, 0, 0x13), "ase"),
+    "rddsp": (R(0x1F, 0x3F, 0, 3, 0x12, 0x38), "ase"),
+    "mfhc0": (R(0x10, 0x03, 2, 2, 0, 0), "ase"),
+    "mftr": (R(0x10, 0x08, 2, 2, 0, 0), "ase"),
+    "tlbinvf": (0x42000004, "ase"),
+    "msa": (0x783E2859, "ase"),
+    "fork": (R(0x1F, 4, 5, 6, 0, 0x08), "ase"),
 }
 
 MUL_D = FP(FMT_D, 4, 2, 0, 0x02)
@@ -296,6 +304,26 @@ class ScanTests(unittest.TestCase):
         self.assertEqual(rc, 1)
         self.assertIn("1 allowed", out)
         self.assertIn("<g+0x0>", out)
+
+    def test_allow_category_restricted(self):
+        # g has an r2 finding (ext) and a mips4 finding (movn); allow only r2.
+        words = [R(0x1F, 3, 2, 4, 0, 0x00), R(0, 3, 4, 2, 0, 0x0B)]
+        p = self.write("c.elf", make_elf(words, symbols=[("g", 0, 8)]))
+        allow = os.path.join(self.tmp, "allow.txt")
+        with open(allow, "w") as f:
+            f.write("g r2 mips32r1  # runtime-guarded\n")
+        rc, out, _ = self.run_tool("--allow", allow, p)
+        self.assertEqual(rc, 1)
+        self.assertIn("1 allowed", out)
+        self.assertIn("movn", out)
+
+    def test_allow_unknown_category_rejected(self):
+        p = self.write("u.elf", make_elf([0]))
+        allow = os.path.join(self.tmp, "allow.txt")
+        with open(allow, "w") as f:
+            f.write("g mips99\n")
+        with self.assertRaises(SystemExit):
+            self.run_tool("--allow", allow, p)
 
     def test_directory_scan_skips_non_elf(self):
         self.write("root/bin/ok", make_elf([0]))

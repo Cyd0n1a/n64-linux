@@ -6,7 +6,7 @@ from pinned sources by one set of scripts. See [DESIGN.md](DESIGN.md).
 
 ## Status
 
-Phase 0 (repository skeleton, pinned versions, toolchains, ISA checker).
+Phase 1 (kernel and root filesystem build, no project patches). Phase 0 delivered the skeleton, pinned versions, toolchain scripts and ISA checker.
 
 ## Quick start
 
@@ -15,6 +15,7 @@ git clone --recurse-submodules <this repository>
 cd n64linux
 make docker-pin          # once, on a host that can reach Docker Hub
 make docker-toolchains   # build both toolchains in the pinned container
+make docker-kernel docker-rootfs
 make docker-check        # unit tests and ISA checks
 ```
 

@@ -34,8 +34,13 @@ section 15 plus practical notes. If the two disagree, DESIGN.md wins.
   whatever has been built. Run `make test` after touching `tools/`.
 - `tools/check-isa.py` is the MIPS III gate. Any new ELF the build
   produces (kernel, loader, rootfs) must be added to `check` in the
-  Makefile. Exempt data-in-text only via an allow-list file with a
-  comment per entry, never by weakening the decoder.
+  Makefile. Exemptions go in an allow-list file, restricted to the
+  categories found and with a comment per entry, never by weakening the
+  decoder. `kernel/isa-allow.txt` is generated from a real build (see its
+  header); regenerate it after kernel or config changes, do not widen it.
+- `kernel/n64.config` and `rootfs/configs/n64_defconfig` are verified
+  line by line after Kconfig resolution (`verify_config` in
+  `toolchains/lib.sh`); add any prerequisite an option needs explicitly.
 - Toolchain source hashes: `toolchains/sources.sha256` (libdragon
   toolchain, trust on first use; commit the file after the first
   successful download) and Buildroot's own `.hash` files (Linux

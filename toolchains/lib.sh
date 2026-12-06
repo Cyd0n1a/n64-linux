@@ -1,3 +1,4 @@
+# shellcheck shell=bash
 # Shared helpers for the toolchain build scripts. Source, do not execute.
 
 set -euo pipefail
@@ -75,3 +76,31 @@ git_fetch_commit() {
 
 # stamp NAME - path of a completion stamp in $OUT/stamps
 stamp() { mkdir -p "$OUT/stamps"; printf '%s/stamps/%s' "$OUT" "$1"; }
+
+# verify_config FRAGMENT CONFIG
+#
+# Kconfig tools silently drop options whose dependencies are not met (or
+# that do not exist). Fail unless every "OPT=value" line of FRAGMENT is
+# present verbatim in the resolved CONFIG, and every "# OPT is not set"
+# line has no "OPT=" in CONFIG.
+verify_config() {
+    local fragment="$1" config="$2" line opt bad=0
+    while IFS= read -r line; do
+        case "$line" in
+            [A-Z]*=*)
+                grep -qxF "$line" "$config" || {
+                    log "config: wanted '$line', got '$(grep -E "^(# )?${line%%=*}[= ]" "$config" || echo unset)'"
+                    bad=1; }
+                ;;
+            "# "*" is not set")
+                opt="${line#\# }"; opt="${opt%% *}"
+                if grep -qE "^${opt}=" "$config"; then
+                    log "config: wanted '$opt' unset, got '$(grep -E "^${opt}=" "$config")'"
+                    bad=1
+                fi
+                ;;
+        esac
+    done < "$fragment"
+    [ "$bad" = 0 ] || die "$(basename "$fragment") did not apply cleanly (see above)"
+    log "configuration verified against $(basename "$fragment")"
+}

@@ -1,0 +1,73 @@
+# ISA allow-list for the unpatched mainline kernel (DESIGN.md phase 1).
+#
+# Every entry is generic MIPS code for a CPU feature the VR4300 lacks. The
+# kernel reaches it only after runtime CPU probing reports the feature, and
+# for CPU_R4300 cpu_probe_legacy() sets only R4K_OPTS | FPU | 32FPR | LLSC
+# and never calls decode_configs() (arch/mips/kernel/cpu-probe.c). Guards
+# spot-checked in source: cpu_has_dsp (switch_to.h, signal.c),
+# cpu_has_userlocal (syscall.c), cpu_has_mmid (tlb-r4k.c), cpu_has_mips_r
+# and cpu_wait (reset.c, idle.c).
+#
+# Entries are restricted to the categories found, so any other kind of
+# problem in the same function still fails the check.
+#
+# Expected to shrink to nothing once mach-n64 has a cpu-feature-overrides.h
+# declaring these features absent at compile time (proposed for a later
+# phase; it also reduces kernel size). Regenerate with tools/gen-isa-allow.py
+# (see its docstring) and check new entries in source; do not hand-widen.
+#
+# Built from Linux v7.3.8 (5c986616) with kernel/n64.config.
+
+__compute_return_epc_for_insn      ase               # DSP ASE (cpu_has_dsp)
+__schedule                         ase mips32r1      # DSP ASE (cpu_has_dsp); MIPS32 CP0 select registers
+__se_sys_set_thread_area           mips32r1          # MIPS32 CP0 select registers
+__update_tlb                       mips32r1          # MIPS32 CP0 select registers
+__vunmap_range_noflush             mips32r1          # MIPS32 CP0 select registers
+arch_dup_task_struct               ase               # DSP ASE (cpu_has_dsp)
+arch_ptrace                        ase               # DSP ASE (cpu_has_dsp)
+begin_new_exec                     mips32r1          # MIPS32 CP0 select registers
+build_tlb_refill_handler           mips32r1          # MIPS32 CP0 select registers
+check_switch_mmu_context           mips32r1          # MIPS32 CP0 select registers
+clear_refs_write                   mips32r1          # MIPS32 CP0 select registers
+compat_arch_ptrace                 ase               # DSP ASE (cpu_has_dsp)
+cpu_probe                          ase mips32r1      # MIPS32 CP0 select registers; XPA (cpu_has_xpa)
+cpu_set_mt_per_tc_perf.constprop.0 mips32r1          # MIPS32 CP0 select registers
+decode_config3.constprop.0         mips32r1          # MIPS32 CP0 select registers
+decode_configs.constprop.0         mips32r1          # MIPS32 CP0 select registers
+do_msa_fpe                         ase               # MSA (cpu_has_msa)
+do_mt                              ase               # MT ASE (cpu_has_mipsmt)
+dump_tlb_all                       mips32r1          # MIPS32 CP0 select registers
+dump_tlb_regs                      mips32r1          # MIPS32 CP0 select registers
+dup_mmap                           mips32r1          # MIPS32 CP0 select registers
+ejtag_return                       mips32r1          # EJTAG (cpu_has_ejtag)
+ftlb_disable                       mips32r1          # MIPS32 CP0 select registers
+handle_gsexc_int                   mips32r1          # MIPS32 CP0 select registers
+handle_msa_fpe_int                 ase               # MSA (cpu_has_msa)
+htw_disable                        mips32r1          # MIPS32 CP0 select registers
+local_flush_tlb_all                mips32r1          # MIPS32 CP0 select registers
+local_flush_tlb_kernel_range       mips32r1          # MIPS32 CP0 select registers
+local_flush_tlb_page               mips32r1          # MIPS32 CP0 select registers
+local_flush_tlb_range              mips32r1          # MIPS32 CP0 select registers
+maar_config                        mips32r1          # MIPS32 CP0 select registers
+maar_init                          mips32r1          # MIPS32 CP0 select registers
+machine_hang                       reserved          # WAIT idle, unused on R4300
+make_uffd_wp_pte.isra.0            mips32r1          # MIPS32 CP0 select registers
+mips_clear_watch_registers         mips32r1          # MIPS32 CP0 select registers
+mips_probe_watch_registers         mips32r1          # MIPS32 CP0 select registers
+mips_read_watch_registers          mips32r1          # MIPS32 CP0 select registers
+per_cpu_trap_init                  mips32r1          # MIPS32 CP0 select registers
+pte_clear.isra.0                   mips32r1          # MIPS32 CP0 select registers
+ptep_clear_flush                   mips32r1          # MIPS32 CP0 select registers
+r4k_cache_init                     mips32r1          # MIPS32 CP0 select registers
+r4k_flush_cache_page               mips32r1          # MIPS32 CP0 select registers
+r4k_tlb_uniquify                   mips32r1          # MIPS32 CP0 select registers
+r4k_wait_insn                      reserved          # WAIT idle, unused on R4300
+r4k_wait_irqoff                    reserved          # WAIT idle, unused on R4300
+restore_sigcontext                 ase               # DSP ASE (cpu_has_dsp)
+set_ftlb_enable.constprop.0        mips32r1          # MIPS32 CP0 select registers
+setup_sigcontext                   ase               # DSP ASE (cpu_has_dsp)
+show_registers                     mips32r1          # MIPS32 CP0 select registers
+start_thread                       ase               # DSP ASE (cpu_has_dsp)
+tlb_flush                          mips32r1          # MIPS32 CP0 select registers
+tlb_init                           mips32r1          # MIPS32 CP0 select registers
+tlbinvf                            ase               # TLBINV (cpu_has_tlbinv)

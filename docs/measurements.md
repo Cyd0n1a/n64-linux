@@ -1,0 +1,35 @@
+# Measurements
+
+Per DESIGN.md section 11. Static figures come from `out/kernel/size-report.txt`
+and `out/rootfs/size-report.txt`; runtime figures from the boot report `rcS`
+prints and from `cat /proc/meminfo` at the shell.
+
+## Phase 1, static (no project patches)
+
+Built 6 December 2026 in the development sandbox. Network policy there blocks
+the Buildroot toolchain downloads, so this kernel was built with a **stand-in
+toolchain**: GCC 16.2.0 built from the `releases/gcc-16.2.0` tag with this
+project's GCC patch and the same `--with-arch=vr4300 --with-abi=n32` options
+Buildroot uses, paired with Ubuntu's binutils 2.42 instead of the pinned
+2.45.1. Repeat with the pinned toolchain (`make kernel`) before comparing.
+
+| Item | Value |
+|---|---|
+| Kernel | Linux 7.3.8 (5c986616), 0 patches |
+| Config | `kernel/n64.config` on `tinyconfig`, sha256 41d9c5a2...4139 |
+| `size vmlinux` text / data / BSS | 2,076,220 / 891,152 / 221,908 B |
+| Total (text + data + BSS) | 3,189,280 B (3.04 MiB) |
+| of which `.init.text` + `.init.data` (freed after boot) | 86,152 + 46,656 = 132,808 B |
+| `vmlinux.32` load range (physical) | 0x00101000 - 0x004162D4 |
+| ISA check | 0 errors, 4 warnings (emulated `rdhwr`), 310 findings allowed by `kernel/isa-allow.txt` |
+| Root filesystem | not built in the sandbox (downloads blocked) |
+
+Experiment, not part of the build: adding a `mach-n64/cpu-feature-overrides.h`
+that declares DSP, MT, MSA, XPA, watch, MMID, MAAR, FTLB, HTW, TLBINV,
+UserLocal and MIPS32/64 release support absent reduced the total to
+3,094,948 B (-94,332 B) and the ISA findings from 310 to 97.
+
+## Per-build record (phase 4 onwards)
+
+| Date | Kernel | Config sha256 | Toolchain | size vmlinux (t/d/b) | MemTotal | MemFree | MemAvailable | Slab | Boot, hardware | Boot, ares |
+|---|---|---|---|---|---|---|---|---|---|---|

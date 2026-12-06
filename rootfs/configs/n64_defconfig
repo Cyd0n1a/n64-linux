@@ -1,0 +1,56 @@
+# Buildroot defconfig for the N64 Linux toolchain and root filesystem
+# (DESIGN.md 6.1 toolchain 2, and 6.5). One configuration and one output
+# directory serve both: `make toolchain` for the compiler, `make` for the
+# rootfs, so the rootfs never rebuilds the toolchain.
+#
+# Versions here must agree with versions.lock (checked by
+# toolchains/build-linux-toolchain.sh).
+
+# --- Target ------------------------------------------------------------------
+# VR4300, big-endian MIPS64, N32 userland, hard float.
+# BR2_mips_vr4300 comes from rootfs/buildroot-patches/0001-*.patch.
+BR2_mips64=y
+BR2_mips_vr4300=y
+BR2_MIPS_NABI32=y
+# Buildroot defaults every MIPS target to soft float; the VR4300 has an
+# FPU, and DESIGN.md 6.1 (-mfix4300 for userland) assumes hard float.
+# BR2_MIPS_SOFT_FLOAT is not set
+
+# --- Toolchain ---------------------------------------------------------------
+# Internal toolchain: musl, GCC 16.2.0, binutils 2.45.1, 7.3 headers.
+BR2_TOOLCHAIN_BUILDROOT_MUSL=y
+BR2_KERNEL_HEADERS_7_3=y
+BR2_BINUTILS_VERSION_2_45_X=y
+BR2_GCC_VERSION_16_X=y
+# Static userland by default (decision D4).
+BR2_STATIC_LIBS=y
+# Patches: GCC driver spec making -march=vr4300 imply -mfix4300.
+BR2_GLOBAL_PATCH_DIR="$(BR2_EXTERNAL_N64LINUX_PATH)/patches"
+# Every download must match a Buildroot .hash entry.
+BR2_DOWNLOAD_FORCE_CHECK_HASHES=y
+
+# --- System ------------------------------------------------------------------
+BR2_TARGET_GENERIC_HOSTNAME="n64"
+BR2_TARGET_GENERIC_ISSUE="N64 Linux"
+BR2_INIT_BUSYBOX=y
+# The kernel mounts devtmpfs itself (CONFIG_DEVTMPFS_MOUNT).
+BR2_ROOTFS_DEVICE_CREATION_DYNAMIC_DEVTMPFS=y
+# Shell on the console comes from rootfs/overlay/etc/inittab, not a getty.
+# BR2_TARGET_GENERIC_GETTY is not set
+# The root filesystem is read-only squashfs.
+# BR2_TARGET_GENERIC_REMOUNT_ROOTFS_RW is not set
+# inittab, rcS and fstab: mounts, tmpfs caps, boot-time memory report.
+BR2_ROOTFS_OVERLAY="$(BR2_EXTERNAL_N64LINUX_PATH)/overlay"
+
+# --- Packages ----------------------------------------------------------------
+# BusyBox (enabled by default) with Buildroot's default applet set, which
+# includes sh, init, mount, ls, cat, dmesg, free, top and ps.
+BR2_PACKAGE_EVTEST=y
+
+# --- Root filesystem image -----------------------------------------------------
+# squashfs, XZ (decision D3). 64 KiB blocks: the kernel's squashfs read and
+# fragment caches are sized in blocks, so smaller blocks cost less RAM.
+BR2_TARGET_ROOTFS_SQUASHFS=y
+BR2_TARGET_ROOTFS_SQUASHFS4_XZ=y
+BR2_TARGET_ROOTFS_SQUASHFS_BS_64K=y
+# BR2_TARGET_ROOTFS_TAR is not set

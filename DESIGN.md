@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| Status | Draft for implementation; section 4 verified against source (revision 2) |
+| Status | Draft for implementation; section 4 verified against source; phase 1 findings recorded (revision 3) |
 | Date | 6 December 2026 |
 | Audience | Claude Code (implementer) and the human project lead (reviewer, hardware tester) |
 | Target | Nintendo 64 retail console with 8 MiB RDRAM (Expansion Pak), flashcart boot |
@@ -60,7 +60,7 @@ Verify each against source before depending on it; file paths are given so this 
 | RAM is assumed, not probed: `memblock_add(0x0, 8 * 1024 * 1024)` | `arch/mips/n64/init.c` |
 | Load address 0xffffffff80101000 (sign-extended 0x80101000, physical 0x00101000) | `arch/mips/n64/Platform` |
 | Framebuffer: NTSC 320x240 r5g5b5a1, `kzalloc(W*H*2 + 63, GFP_DMA \| GFP_KERNEL)` aligned to 64 bytes by hand, exposed as `simple-framebuffer`. The 153,663 B request exceeds the slab limit and becomes an order-6 page allocation (262,144 B) | `arch/mips/n64/init.c` |
-| `n64cart`: read-only, 4 KiB blocks, busy-waits on PI DMA, window from `n64cart.start` / `n64cart.size`. *Added:* both are bytes, decimal or `0x` hex; `start` may be a cart offset or a PI address (it is ORed with 0x10000000); `size` must be a multiple of 4 KiB or probe fails; device node `/dev/n64cart`, no partitions | `drivers/block/n64cart.c` |
+| `n64cart` (Kconfig symbol `N64CART`, *corrected* from `BLK_DEV_N64CART`): read-only, 4 KiB blocks, busy-waits on PI DMA, window from `n64cart.start` / `n64cart.size`. *Added:* both are bytes, decimal or `0x` hex; `start` may be a cart offset or a PI address (it is ORed with 0x10000000); `size` must be a multiple of 4 KiB or probe fails; device node `/dev/n64cart`, no partitions | `drivers/block/n64cart.c` |
 | `n64joy` polls SI every 16 ms | `drivers/input/joystick/n64joy.c` |
 | `snd-n64`: 8-48 kHz stereo, 32 KiB buffer ceiling, reads MI by hand | `sound/mips/snd-n64.c` |
 | All RCP interrupts share CPU IP2; no irq-domain demux | `arch/mips/n64/irq.c` |
@@ -147,7 +147,7 @@ Responsibilities, in order:
 2. If `get_memory_size() != 0x800000`, display "Expansion Pak required" and halt. `is_memory_expanded()` alone is not enough: it also accepts 0x7C0000 (iQue), and the kernel assumes exactly 8 MiB. Do not read the legacy `osMemSize` address 0xA0000318; under libdragon IPL3 the value comes from `__boot_memsize`.
 3. PI-DMA the payload directory from offset 0x100000 into a loader buffer; validate magic, version and CRC32.
 4. Check invariant L2 against the kernel's load range (computed from the ELF program headers, not assumed).
-5. DMA the ELF header and program headers. Require: ELF32, big-endian, `EM_MIPS`, `e_entry` in KSEG0. MIPS defines no `LOAD_OFFSET`, so the generic default of 0 applies and `p_paddr` equals `p_vaddr`: both are KSEG0 addresses (0x80101000 upwards), not physical. Take the physical address as `p_paddr & 0x1FFFFFFF` and require every `PT_LOAD` to land within [0x00101000, memsize - 64 KiB). Confirm with `readelf -l vmlinux.32` in phase 1.
+5. DMA the ELF header and program headers. Require: ELF32, big-endian, `EM_MIPS`, `e_entry` in KSEG0. MIPS defines no `LOAD_OFFSET`, so the generic default of 0 applies and `p_paddr` equals `p_vaddr`: both are KSEG0 addresses (0x80101000 upwards), not physical. Take the physical address as `p_paddr & 0x1FFFFFFF` and require every `PT_LOAD` to land within [0x00101000, memsize - 64 KiB). Confirmed in phase 1: one `PT_LOAD`, `p_vaddr` = `p_paddr` = 0x80101000, file size 0x2D7640, memory size 0x3152D4 (v7.3.8 with `kernel/n64.config`), so the image ends at 0x004162D4 physical.
 6. For each `PT_LOAD`: invalidate the D-cache over the destination range, PI-DMA `p_filesz` bytes from ROM to KSEG1 alias of `p_paddr` (or KSEG0 with correct cache maintenance), zero-fill `p_memsz - p_filesz`. PI DMA requires 8-byte RDRAM alignment and 2-byte cart alignment; handle unaligned heads and tails explicitly.
 7. Build argv in loader `.data`: `{"n64boot", "n64cart.start=<v>", "n64cart.size=<v>", <extra cmdline tokens from directory>}`. Use `start` = `rootfs_offset` (bytes, hex) and `size` = `rootfs_size` rounded up to 4 KiB; `n64cart` rejects sizes that are not 4 KiB multiples, so `mkrom.py` pads the image. The argv array is an array of 32-bit words, not native pointers.
 8. Write back and invalidate the D-cache, invalidate the I-cache over the kernel range, disable interrupts, mask MI interrupts, and jump to `e_entry` with a0 = argc, a1 = address of the argv array (KSEG0, sign-extended to 64 bits), a2 = a3 = 0.
@@ -183,17 +183,17 @@ struct n64boot_dir {
 ### 6.4 Kernel (`kernel/`)
 
 - Mainline stable at project start, recorded in `versions.lock`. Patches live in `kernel/patches/` as a quilt-style series applied by the build, each a self-contained upstreamable commit.
-- Config is a fragment (`kernel/n64.config`) merged onto `tinyconfig`, not a full saved `.config`. Minimum: `MACH_NINTENDO64`, `64BIT`, `MIPS32_N32`, `BLK_DEV_N64CART`, `JOYSTICK_N64`, `SND_N64`, `FB_SIMPLE`, `FRAMEBUFFER_CONSOLE`, `SQUASHFS` (with XZ or ZSTD, decision D3), `TMPFS`, `DEVTMPFS_MOUNT`, `PRINTK`, `SLUB_TINY`, no modules.
-- Command line built in as a fallback, overridden by the loader: `console=tty0 root=/dev/<n64cart node> rootfstype=squashfs ro`. Verify the device node name from `n64cart.c`. No initramfs by default: it costs RAM twice (archive plus unpacked tmpfs).
+- Config is a fragment (`kernel/n64.config`) merged onto `tinyconfig`, not a full saved `.config`. Minimum: `MACH_NINTENDO64`, `64BIT`, `MIPS32_N32`, `N64CART`, `JOYSTICK_N64`, `SND_N64`, `FB_SIMPLE`, `FRAMEBUFFER_CONSOLE`, `SQUASHFS` (with XZ or ZSTD, decision D3), `TMPFS`, `DEVTMPFS_MOUNT`, `PRINTK`, `SLUB_TINY`, no modules. *Phase 1:* `tinyconfig` also turns off prerequisites, so the fragment adds `SHMEM` (for `TMPFS`), `MISC_FILESYSTEMS` (for `SQUASHFS`) and `SQUASHFS_EMBEDDED` (to set a one-block fragment cache). `kernel/build.sh` fails if any fragment line does not survive `olddefconfig`.
+- Command line built in as a fallback, overridden by the loader: `console=tty0 root=/dev/n64cart rootfstype=squashfs ro`. *Phase 1:* this needs `MIPS_CMDLINE_BUILTIN_EXTEND`, which places the built-in line first so later loader tokens win. With the default `MIPS_CMDLINE_FROM_BOOTLOADER` the built-in line is appended after the loader's and would override it (`arch/mips/kernel/setup.c`, `bootcmdline_init`). No initramfs by default: it costs RAM twice (archive plus unpacked tmpfs).
 - The build emits `vmlinux.32` and a size report (`size vmlinux`, section sizes) consumed by the budget check.
 
 ### 6.5 Root filesystem (`rootfs/`)
 
 Buildroot external tree (`BR2_EXTERNAL`) with:
 
-- musl, BusyBox (shell, init, mount, ls, cat, dmesg, free, top, ps, evtest-equivalent), statically linked unless measurement shows dynamic saves RAM (decision D4).
-- squashfs image, read-only. Writable paths (`/tmp`, `/run`, `/var`) on tmpfs with explicit size caps (default 256 KiB each).
-- `/etc/inittab` starting a shell on tty0 and printing `free` output once at boot (used by measurements).
+- musl, BusyBox (shell, init, mount, ls, cat, dmesg, free, top, ps), statically linked unless measurement shows dynamic saves RAM (decision D4). *Phase 1:* Buildroot's default BusyBox configuration already has every applet listed; BusyBox has no evtest equivalent, so the `evtest` package is included. One Buildroot configuration (`rootfs/configs/n64_defconfig`) and output directory serve both the toolchain and the rootfs.
+- squashfs image, read-only, 64 KiB blocks (the kernel's squashfs caches are sized in blocks). Writable paths (`/tmp`, `/run`, `/var`) on tmpfs with explicit size caps (default 256 KiB each), from `/etc/fstab`; `rcS` recreates the skeleton's `/var` layout on the fresh tmpfs.
+- `/etc/inittab` starting a shell on the console (tty0 by default) and `/etc/init.d/rcS` printing uptime and `free` output once at boot (used by measurements).
 
 ### 6.6 Build orchestration
 
@@ -281,7 +281,7 @@ Claude Code is unlikely to be able to run ares or touch hardware. When a phase n
 |---|---|---|
 | Total RDRAM | 8,388,608 B | - |
 | Below kernel load address | 1,052,672 B | Confirm whether returned to the buddy allocator; reclaim if not |
-| Kernel text, data, BSS | 1-2 MiB (unmeasured) | Measure, then reduce by config trimming |
+| Kernel text, data, BSS | 1-2 MiB (unmeasured). *Phase 1, measured:* 3,189,280 B (text 2,076,220, data 891,152, BSS 221,908), part of it `__init` and freed after boot; built with the stand-in toolchain noted in `docs/measurements.md` | Measure, then reduce by config trimming |
 | simplefb framebuffer | 153,663 B requested, probably 262,144 B allocated | Allocate from memblock at exact size |
 | ALSA buffer | up to 32,768 B | Unchanged |
 | Free at shell prompt (`MemAvailable`) | unknown | Baseline + 1 MiB (G5) |
@@ -292,7 +292,7 @@ Claude Code is unlikely to be able to run ares or touch hardware. When a phase n
 
 | ID | Risk | Mitigation |
 |---|---|---|
-| R1 | No public evidence of a 6.x or 7.x kernel booting on real N64 hardware; mainline platform may have bit-rotted | Phase 3 before any new feature work; bisect against 5.12 if it fails |
+| R1 | No public evidence of a 6.x or 7.x kernel booting on real N64 hardware; mainline platform may have bit-rotted | Phase 3 before any new feature work; bisect against 5.12 if it fails. *Phase 1:* v7.3.8 builds unpatched with `kernel/n64.config`; boot untested |
 | R2 | libcart licence unknown | Gate 7.3 and 7.4 on D5; clean-room from public docs if incompatible |
 | R3 | libdragon upstream archived; toolchain prebuilds and Docker image may disappear | Vendor pinned commit; build toolchain from source in our Dockerfile |
 | R4 | Kernel may reclaim or overwrite low memory holding argv before parsing it | *Largely resolved:* `prom_init()` copies the strings into `arcs_cmdline` before memory setup, so argv only has to survive until then. Confirm on first boot (phase 3) |
@@ -303,6 +303,8 @@ Claude Code is unlikely to be able to run ares or touch hardware. When a phase n
 | R9 | Only ares is known to run the port | Treat hardware as the reference; record emulator differences |
 | R10 | `SLUB_TINY` may become a `slab_tiny` boot option (RFC, Sept 2026) | Re-check config at each kernel bump |
 | R11 | musl reads the thread pointer with `rdhwr $3, $29`, which the VR4300 lacks, so every TLS access traps into kernel emulation | `check-isa.py` reports these as warnings; measure the cost in phase 4 before deciding whether a musl change is worth it |
+| R12 | The kernel contains 310 non-MIPS III instructions in generic code for CPU features the VR4300 lacks (DSP, MT, MSA, XPA, MIPS32 CP0 select registers, WAIT). Reached only after runtime CPU probing finds the feature, which it does not for `CPU_R4300` | Phase 1 allows them by function and category in `kernel/isa-allow.txt`. Experiment: a `mach-n64/cpu-feature-overrides.h` declaring the features absent removes 213 of them and 94 KB of kernel; candidate kernel patch for phase 4 or 5 |
+| R13 | No keyboard driver is configured and the controller is not a keyboard, so the shell on the framebuffer console accepts no input | Phase 3 relies on the boot report `rcS` prints; interactive use needs the USB console (7.4) or a keyboard driver |
 
 ## 13. Open decisions (human lead)
 

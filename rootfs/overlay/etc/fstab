@@ -1,0 +1,12 @@
+# /etc/fstab
+#
+# The root filesystem (squashfs on /dev/n64cart) and /dev (devtmpfs) are
+# mounted by the kernel. Writable paths are tmpfs with explicit caps
+# (DESIGN.md 6.5); tmpfs only uses RAM for what is actually written.
+#
+# <device>  <mount>  <type>  <options>                        <dump> <pass>
+proc        /proc    proc    defaults                          0      0
+sysfs       /sys     sysfs   defaults                          0      0
+tmpfs       /tmp     tmpfs   mode=1777,size=256k               0      0
+tmpfs       /run     tmpfs   mode=0755,nosuid,nodev,size=256k  0      0
+tmpfs       /var     tmpfs   mode=0755,nosuid,nodev,size=256k  0      0

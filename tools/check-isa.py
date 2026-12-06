@@ -7,7 +7,9 @@ decodes every 32-bit word in the executable sections of each ELF given
 (files, or directories searched recursively) and reports:
 
   error    instructions outside MIPS III, by category (mips4, mips5,
-           mips32r1, r2, r6, cop2, reserved);
+           mips32r1, r2, r6, ase, cop2, reserved). "ase" is an optional
+           application-specific extension (DSP, MT, MSA, XPA, TLBINV);
+           "reserved" is an encoding no MIPS revision defines that way;
   error    the VR4300 multiplication erratum pattern: a floating-point
            multiply (mul.s/mul.d) immediately followed by another
            multiply (mul.s, mul.d, mult, multu, dmult, dmultu). GCC's
@@ -22,9 +24,14 @@ sections can be reported. Each finding names the enclosing symbol; known
 data can be exempted with --allow FILE, one entry per line:
 
     symbol              # exempt every finding inside symbol
+    symbol r2 mips32r1  # ... but only findings of these categories
     symbol+0x1c         # exempt one word
     0x80101234          # exempt one address
     # comments and blank lines are ignored
+
+Categories: mips4 mips5 mips32r1 r2 r6 ase cop2 reserved erratum emulated.
+Prefer category-restricted symbol entries: offsets change between builds,
+and an unrestricted entry would also hide unrelated problems.
 
 Exit status: 0 clean (warnings allowed), 1 findings, 2 usage or input
 error (unreadable file, no ELF found, non-MIPS ELF).
@@ -177,7 +184,7 @@ def read_elf(path: str) -> Elf:
 # Instruction classification
 # ---------------------------------------------------------------------------
 
-ERROR_CATEGORIES = ("mips4", "mips5", "mips32r1", "r2", "r6", "cop2", "reserved")
+ERROR_CATEGORIES = ("mips4", "mips5", "mips32r1", "r2", "r6", "ase", "cop2", "reserved")
 
 # SPECIAL (opcode 0) function codes defined in MIPS III.
 _SPECIAL_MIPS3 = {
@@ -205,6 +212,12 @@ _SPECIAL3_NAMES = {0x00: "ext", 0x01: "dextm", 0x02: "dextu", 0x03: "dext",
                    0x04: "ins", 0x05: "dinsm", 0x06: "dinsu", 0x07: "dins",
                    0x20: "bshfl (seb/seh/wsbh)", 0x24: "dbshfl (dsbh/dshd)",
                    0x3B: "rdhwr"}
+# SPECIAL3 function codes used by the DSP ASE.
+_SPECIAL3_DSP = {0x0A: "lx", 0x0C: "insv", 0x10: "addu.qb family",
+                 0x11: "cmpu.eq.qb family", 0x12: "absq_s.ph family",
+                 0x13: "shll.qb family", 0x18: "adduh.qb family",
+                 0x30: "dpa.w.ph family", 0x31: "append family",
+                 0x38: "extr.w/rddsp/wrdsp family"}
 # rdhwr registers Linux emulates for pre-R2 CPUs (arch/mips/kernel/traps.c,
 # simulate_rdhwr): CPUNUM, SYNCI_STEP, CC, CCRES, ULR.
 RDHWR_EMULATED = {0, 1, 2, 3, 29}
@@ -277,6 +290,10 @@ def classify(w: int):
             return ("r6", "clz/clo/dclz/dclo (R6 encoding)")
         if 0x18 <= fn <= 0x1F and sa != 0:
             return ("r6", "mul/muh/div/mod (R6 encoding)")
+        if fn in (0x10, 0x12) and 1 <= rs <= 3 and rt == 0:
+            return ("ase", "mfhi/mflo of a DSP accumulator")
+        if fn in (0x11, 0x13) and 1 <= rd <= 3 and rt == 0:
+            return ("ase", "mthi/mtlo of a DSP accumulator")
         if _special_reserved_fields(fn, rs, rt, rd, sa):
             return ("reserved", f"SPECIAL function 0x{fn:02x} with non-zero reserved field")
         return None
@@ -314,7 +331,13 @@ def classify(w: int):
                 return ("reserved", "wait (not implemented on the VR4300)")
             if fn == 0x1F:
                 return ("mips32r1", "deret")
+            if fn in (0x03, 0x04):
+                return ("ase", "tlbinv/tlbinvf")
             return ("reserved", f"COP0 function 0x{fn:02x}")
+        if rs in (0x03, 0x07):
+            return ("ase", "mfhc0/mthc0 (XPA)")
+        if rs in (0x08, 0x0C):
+            return ("ase", "mftr/mttr (MT ASE; rs 0x08 is also bc0f/bc0t)")
         if rs == 0x0B:
             return ("r2", "di/ei")
         if rs in (0x0A, 0x0E):
@@ -371,11 +394,15 @@ def classify(w: int):
             if rd in RDHWR_EMULATED:
                 return ("emulated", f"rdhwr ${rt}, ${rd}")
             return ("r2", f"rdhwr ${rt}, ${rd} (not emulated by Linux)")
+        if fn in _SPECIAL3_DSP:
+            return ("ase", f"DSP ASE ({_SPECIAL3_DSP[fn]})")
+        if fn in (0x08, 0x09):
+            return ("ase", "fork/yield (MT ASE)")
         return ("r2", _SPECIAL3_NAMES.get(fn, f"SPECIAL3 function 0x{fn:02x}"))
     if op == 0x1D:
         return ("reserved", "jalx (MIPS16/microMIPS)")
     if op == 0x1E:
-        return ("reserved", "opcode 0x1e (MDMX/MSA)")
+        return ("ase", "MSA/MDMX")
     if op == 0x3B:
         return ("reserved", "opcode 0x3b (R6 PCREL)")
     return None
@@ -473,14 +500,20 @@ class AllowEntry:
     symbol: str | None = None
     offset: int | None = None
     addr: int | None = None
+    categories: frozenset | None = None
     used: bool = False
 
     def matches(self, f: Finding) -> bool:
+        if self.categories is not None and f.category not in self.categories:
+            return False
         if self.addr is not None:
             return f.addr == self.addr
         if f.symbol != self.symbol:
             return False
         return self.offset is None or f.symoff == self.offset
+
+
+ALL_CATEGORIES = frozenset(ERROR_CATEGORIES + ("erratum", "emulated"))
 
 
 def load_allow(path: str) -> list:
@@ -490,16 +523,22 @@ def load_allow(path: str) -> list:
             text = line.split("#", 1)[0].strip()
             if not text:
                 continue
-            if text.lower().startswith("0x"):
-                entries.append(AllowEntry(text, addr=int(text, 16)))
-            elif "+" in text:
-                sym, off = text.rsplit("+", 1)
+            target, *cats = text.split()
+            unknown = [c for c in cats if c not in ALL_CATEGORIES]
+            if unknown:
+                raise SystemExit(f"{path}:{lineno}: unknown category {', '.join(unknown)}")
+            catset = frozenset(cats) if cats else None
+            if target.lower().startswith("0x"):
+                entries.append(AllowEntry(text, addr=int(target, 16), categories=catset))
+            elif "+" in target:
+                sym, off = target.rsplit("+", 1)
                 try:
-                    entries.append(AllowEntry(text, symbol=sym, offset=int(off, 0)))
+                    entries.append(AllowEntry(text, symbol=sym, offset=int(off, 0),
+                                              categories=catset))
                 except ValueError:
                     raise SystemExit(f"{path}:{lineno}: bad offset in '{text}'") from None
             else:
-                entries.append(AllowEntry(text, symbol=text))
+                entries.append(AllowEntry(text, symbol=target, categories=catset))
     return entries
 
 

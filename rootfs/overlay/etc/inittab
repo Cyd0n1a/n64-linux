@@ -1,0 +1,9 @@
+# /etc/inittab - BusyBox init (DESIGN.md 6.5)
+#
+# The console is whatever the kernel command line selects (console=tty0,
+# the framebuffer, by default), so this follows a later USB console too.
+
+::sysinit:/etc/init.d/rcS
+console::respawn:-/bin/sh
+::ctrlaltdel:/sbin/reboot
+::shutdown:/bin/umount -a -r

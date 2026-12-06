@@ -1,0 +1,18 @@
+#!/bin/sh
+# /etc/init.d/rcS - system start-up (DESIGN.md 6.5)
+
+mount -a
+
+# /var is a fresh tmpfs over the read-only image; recreate the layout
+# Buildroot's skeleton provides there.
+mkdir -p /var/cache /var/lib /var/log /var/spool /var/tmp /run/lock
+chmod 1777 /var/tmp
+ln -s ../run /var/run
+ln -s ../run/lock /var/lock
+
+hostname -F /etc/hostname
+
+# Boot-time report used by docs/measurements.md (DESIGN.md 11):
+# seconds since kernel start, then memory.
+echo "N64 Linux: uptime $(cut -d' ' -f1 /proc/uptime) s"
+free
