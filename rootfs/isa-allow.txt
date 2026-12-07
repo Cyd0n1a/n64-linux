@@ -1,0 +1,15 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Copyright (C) 2026 Amanda Hariette Scott
+# ISA allow-list for the root filesystem (check-isa.py --allow).
+#
+# musl's start code for N32 (arch/mipsn32/crt_arch.h) keeps three .gpword
+# data words in .text at the label _start_data, 8 bytes after the entry
+# point. They are gp-relative offsets, usually small negative numbers, so
+# their top byte is 0xe0-0xff and they can decode as reserved opcodes
+# (0x3b) or swc2/sdc2 (cop2). Found on every static executable in the
+# first ares smoke test (7 Dec 2026). Buildroot strips the target, so the
+# words are also named relative to the entry point.
+_start_data reserved cop2
+@entry+0x8 reserved cop2
+@entry+0xc reserved cop2
+@entry+0x10 reserved cop2

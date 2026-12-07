@@ -29,6 +29,8 @@ data can be exempted with --allow FILE, one entry per line:
     symbol r2 mips32r1  # ... but only findings of these categories
     symbol+0x1c         # exempt one word
     0x80101234          # exempt one address
+    @entry+0x8 reserved # one word, relative to the ELF entry point; for
+                        # data in start-up code of stripped executables
     # comments and blank lines are ignored
 
 Categories: mips4 mips5 mips32r1 r2 r6 ase cop2 reserved erratum emulated.
@@ -100,6 +102,7 @@ class Elf:
     etype: int
     machine: int
     eflags: int
+    entry: int = 0
     sections: list = field(default_factory=list)
     # section index -> sorted list of Symbol (st_value as stored)
     symbols: dict = field(default_factory=dict)
@@ -121,17 +124,17 @@ def read_elf(path: str) -> Elf:
     e = ">" if ei_data == 2 else "<"
     try:
         if is64:
-            (etype, machine, _ver, _entry, _phoff, shoff, eflags, _ehsize,
+            (etype, machine, _ver, entry, _phoff, shoff, eflags, _ehsize,
              _phentsize, _phnum, shentsize, shnum, shstrndx) = struct.unpack_from(
                 e + "HHIQQQIHHHHHH", data, 16)
         else:
-            (etype, machine, _ver, _entry, _phoff, shoff, eflags, _ehsize,
+            (etype, machine, _ver, entry, _phoff, shoff, eflags, _ehsize,
              _phentsize, _phnum, shentsize, shnum, shstrndx) = struct.unpack_from(
                 e + "HHIIIIIHHHHHH", data, 16)
     except struct.error as exc:
         raise ElfError(f"truncated ELF header: {exc}") from None
 
-    elf = Elf(path, data, is64, e, etype, machine, eflags)
+    elf = Elf(path, data, is64, e, etype, machine, eflags, entry)
     if shoff == 0 or shnum == 0:
         return elf  # no section headers (stripped to the bone); nothing to scan
 
@@ -434,6 +437,7 @@ class Finding:
     what: str
     symbol: str | None
     symoff: int
+    entoff: int | None = None  # addr - e_entry, executables only
 
     def where(self) -> str:
         if self.symbol is None:
@@ -474,7 +478,9 @@ def scan_elf(elf: Elf) -> list:
             addr = sec.addr + off
             symv = off if elf.is_rel else addr
             name, so = _lookup(syms, values, symv)
-            findings.append(Finding(elf.path, sec.name, addr, w, hit[0], hit[1], name, so))
+            entoff = addr - elf.entry if elf.etype == 2 and elf.entry else None
+            findings.append(Finding(elf.path, sec.name, addr, w, hit[0], hit[1], name, so,
+                                    entoff))
     return findings
 
 
@@ -510,6 +516,8 @@ class AllowEntry:
             return False
         if self.addr is not None:
             return f.addr == self.addr
+        if self.symbol == "@entry":
+            return f.entoff is not None and f.entoff == self.offset
         if f.symbol != self.symbol:
             return False
         return self.offset is None or f.symoff == self.offset
@@ -534,11 +542,15 @@ def load_allow(path: str) -> list:
                 entries.append(AllowEntry(text, addr=int(target, 16), categories=catset))
             elif "+" in target:
                 sym, off = target.rsplit("+", 1)
+                if sym == "@entry" and not catset:
+                    raise SystemExit(f"{path}:{lineno}: '{text}': @entry entries need categories")
                 try:
                     entries.append(AllowEntry(text, symbol=sym, offset=int(off, 0),
                                               categories=catset))
                 except ValueError:
                     raise SystemExit(f"{path}:{lineno}: bad offset in '{text}'") from None
+            elif target.startswith("@"):
+                raise SystemExit(f"{path}:{lineno}: '{text}': use @entry+OFFSET")
             else:
                 entries.append(AllowEntry(text, symbol=target, categories=catset))
     return entries

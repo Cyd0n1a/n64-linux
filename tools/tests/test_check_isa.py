@@ -319,6 +319,36 @@ class ScanTests(unittest.TestCase):
         self.assertIn("1 allowed", out)
         self.assertIn("movn", out)
 
+    def test_allow_entry_relative(self):
+        # Stripped executable: data words after the entry point (musl's
+        # _start_data). Entry = text_addr in elfgen.
+        words = [0, 0, 0xEFE67340, 0xEFE67340]
+        p = self.write("e.elf", make_elf(words))
+        allow = os.path.join(self.tmp, "allow.txt")
+        with open(allow, "w") as f:
+            f.write("@entry+0x8 reserved cop2\n@entry+0x20 reserved\n")
+        rc, out, err = self.run_tool("--allow", allow, p)
+        self.assertEqual(rc, 1)
+        self.assertIn("1 allowed", out)
+        self.assertIn("0x8010100c", out)
+        self.assertIn("matched nothing: @entry+0x20", err)
+
+    def test_allow_entry_needs_categories(self):
+        p = self.write("n.elf", make_elf([0]))
+        allow = os.path.join(self.tmp, "allow.txt")
+        with open(allow, "w") as f:
+            f.write("@entry+0x8\n")
+        with self.assertRaises(SystemExit):
+            self.run_tool("--allow", allow, p)
+
+    def test_allow_entry_ignored_for_relocatables(self):
+        p = self.write("r.o", make_elf([0, 0, 0xEFE67340], etype=1))
+        allow = os.path.join(self.tmp, "allow.txt")
+        with open(allow, "w") as f:
+            f.write("@entry+0x8 reserved\n")
+        rc, _, _ = self.run_tool("--allow", allow, p)
+        self.assertEqual(rc, 1)
+
     def test_allow_unknown_category_rejected(self):
         p = self.write("u.elf", make_elf([0]))
         allow = os.path.join(self.tmp, "allow.txt")
