@@ -16,10 +16,10 @@ PREFIX ?= /usr
 
 all: n64osk
 
-n64osk: main.o osk.o
+n64osk: main.o osk.o font8x8.o
 	$(CC) $(CFLAGS) $(LDFLAGS) -o $@ $^
 
-main.o osk.o: osk.h
+main.o osk.o font8x8.o: osk.h
 
 tests/test_osk: tests/test_osk.c osk.c osk.h
 	$(HOSTCC) $(HOST_CFLAGS) -I. -o $@ tests/test_osk.c osk.c

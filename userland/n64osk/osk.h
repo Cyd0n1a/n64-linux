@@ -104,12 +104,15 @@ int osk_ctrl_active(const struct osk_state *s);
 
 /* --- Rendering ---------------------------------------------------------- */
 
-/* Console font: 256 glyphs, `height` bytes each, MSB = leftmost pixel. */
+/* Font: 256 glyphs, `height` bytes each, MSB = leftmost pixel. */
 struct osk_font {
 	int width;		/* 1..8 */
 	int height;		/* 1..32 */
 	const uint8_t *glyphs;
 };
+
+/* Built-in 8x8 font (font8x8.c), in the layout above. */
+extern const uint8_t osk_font8x8_glyphs[256 * 8];
 
 /* Palette indices produced by osk_render_line. */
 enum osk_colour {

@@ -58,7 +58,7 @@ mkdir -p "$R/bin" "$R/sbin" "$R/usr/bin" "$R/usr/sbin" "$R/etc/init.d" \
     "$R/proc" "$R/sys" "$R/dev" "$R/tmp" "$R/run" "$R/var" "$R/shots"
 CFLAGS="-std=gnu11 -O2 -Wall -Wextra -Werror"
 # shellcheck disable=SC2086
-$CC $CFLAGS -static -I"$OSK" -o "$R/usr/sbin/n64osk" "$OSK/main.c" "$OSK/osk.c"
+$CC $CFLAGS -static -I"$OSK" -o "$R/usr/sbin/n64osk" "$OSK/main.c" "$OSK/osk.c" "$OSK/font8x8.c"
 # shellcheck disable=SC2086
 $CC $CFLAGS -static -o "$R/bin/fakepad" "$HERE/fakepad.c"
 # shellcheck disable=SC2086

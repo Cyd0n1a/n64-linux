@@ -37,7 +37,6 @@
 
 #include <linux/fb.h>
 #include <linux/input.h>
-#include <linux/kd.h>
 #include <linux/uinput.h>
 #include <sys/ioctl.h>
 
@@ -63,6 +62,7 @@ struct ctx {
 	int uinput;
 	int vcsa;
 	int width, height;	/* overlay pixels */
+	int cell_h;		/* console character cell height, pixels */
 	int band_rows;		/* console rows covered */
 	int drawn, band_r0;	/* where the overlay currently is */
 	uint8_t *idx;		/* one line of palette indices */
@@ -97,44 +97,15 @@ static void on_signal(int sig)
 
 /* --- Setup ------------------------------------------------------------------ */
 
+/* The built-in font (font8x8.c). Reading the console's own font with
+ * KDFONTOP would match it exactly, but KD_FONT_OP_GET makes the kernel
+ * kvzalloc() its maximum font size, 4 MiB, whatever the request: more than
+ * an 8 MiB N64 has free, so the call ends in the OOM killer. */
 static void load_font(struct osk_font *font)
 {
-	struct console_font_op op;
-	uint8_t *buf, *glyphs;
-	int fd, i;
-
-	fd = open("/dev/tty0", O_RDWR | O_NOCTTY);
-	if (fd < 0)
-		die("/dev/tty0");
-	buf = calloc(512, 32);
-	if (!buf)
-		die("calloc");
-	memset(&op, 0, sizeof(op));
-	op.op = KD_FONT_OP_GET;
-	op.width = 8;		/* largest width this program draws */
-	op.height = 32;
-	op.charcount = 512;
-	op.data = buf;
-	if (ioctl(fd, KDFONTOP, &op) < 0) {
-		if (errno == ENOSPC)
-			fail("console font wider than 8 pixels is not supported");
-		die("KDFONTOP");
-	}
-	close(fd);
-	if (op.charcount < 256 || op.height < 1 || op.height > 32)
-		fail("unexpected console font geometry");
-
-	/* KD_FONT_OP_GET pads every glyph to 32 rows. */
-	glyphs = malloc((size_t)256 * op.height);
-	if (!glyphs)
-		die("malloc");
-	for (i = 0; i < 256; i++)
-		memcpy(glyphs + i * op.height, buf + i * 32, op.height);
-	free(buf);
-
-	font->width = (int)op.width;
-	font->height = (int)op.height;
-	font->glyphs = glyphs;
+	font->width = 8;
+	font->height = 8;
+	font->glyphs = osk_font8x8_glyphs;
 }
 
 static uint32_t pack(const struct fb_var_screeninfo *v, uint32_t rgb)
@@ -306,11 +277,11 @@ static void draw(struct ctx *c)
 		repaint_rows(c, c->band_r0, c->band_rows);
 
 	x0 = (c->fb.xres - c->width) / 2;
-	for (y = 0; y < c->band_rows * f->height; y++) {
-		off_t off = (off_t)(r0 * f->height + y) * c->fb.line +
+	for (y = 0; y < c->band_rows * c->cell_h; y++) {
+		off_t off = (off_t)(r0 * c->cell_h + y) * c->fb.line +
 			    (off_t)x0 * c->fb.bytespp;
 
-		if (r0 * f->height + y >= c->fb.yres)
+		if (r0 * c->cell_h + y >= c->fb.yres)
 			break;
 		if (y < c->height)
 			osk_render_line(&c->st, f, y, c->idx);
@@ -421,12 +392,21 @@ int main(int argc, char **argv)
 	open_fb(&c.fb);
 	c.width = osk_width(&c.font);
 	c.height = osk_height(&c.font);
-	c.band_rows = (c.height + c.font.height - 1) / c.font.height;
-	if (c.width > c.fb.xres || c.band_rows * c.font.height > c.fb.yres)
-		fail("framebuffer too small for the keyboard");
 	c.vcsa = open("/dev/vcsa", O_RDWR | O_CLOEXEC);
 	if (c.vcsa < 0)
 		die("/dev/vcsa");
+	{
+		int rows, cols, cy;
+
+		if (vcsa_header(&c, &rows, &cols, &cy) < 0 || rows < 1)
+			die("/dev/vcsa header");
+		c.cell_h = c.fb.yres / rows;
+	}
+	if (c.cell_h < 1)
+		fail("unexpected console geometry");
+	c.band_rows = (c.height + c.cell_h - 1) / c.cell_h;
+	if (c.width > c.fb.xres || c.band_rows * c.cell_h > c.fb.yres)
+		fail("framebuffer too small for the keyboard");
 	c.idx = malloc((size_t)c.width);
 	c.pix = malloc((size_t)c.width * 4);
 	if (!c.idx || !c.pix)
