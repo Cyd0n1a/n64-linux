@@ -69,13 +69,17 @@ static uint32_t phys(const void *p)
 	return (uint32_t)(uintptr_t)p & PHYS_MASK;
 }
 
-/* PI DMA from cartridge offset to RAM through the cache-coherent path:
- * nothing of dst may be dirty in, or be read stale from, the D-cache. */
+/* PI DMA from cartridge offset to RAM. Nothing of dst may be dirty in, or
+ * be read stale from, the D-cache: write back and invalidate the lines first
+ * (this also handles partial lines at either end, which dirty neighbours may
+ * share). No invalidate afterwards: dma_read() waits for completion and
+ * nothing touches dst meanwhile, and a hit-invalidate would discard dirty
+ * neighbours on a partial line (libdragon asserts 16-byte alignment for it;
+ * a kernel segment's filesz need not be aligned). */
 static void rom_read(void *dst, uint32_t cart_offset, uint32_t len)
 {
 	data_cache_hit_writeback_invalidate(dst, len);
 	dma_read(dst, PI_ROM_BASE + cart_offset, len);
-	data_cache_hit_invalidate(dst, len);
 }
 
 static void __attribute__((noreturn)) jump_to_kernel(uint32_t entry, int argc,
