@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Copyright (C) 2026 Amanda Hariette Scott
 """Cross-check n64boot's C checks (loader/bootlogic.c) against tools/romlib.py.
 
 Builds loader/tests/romcheck.c for the host, then feeds both the same ROMs,

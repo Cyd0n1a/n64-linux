@@ -1,3 +1,5 @@
+/* SPDX-License-Identifier: GPL-3.0-or-later */
+/* Copyright (C) 2026 Amanda Hariette Scott */
 /*
  * bootlogic.h - n64boot's ROM and kernel checks, free of libdragon so the
  * same code runs on the build host for testing (loader/tests/romcheck.c,

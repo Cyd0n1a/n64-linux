@@ -1,4 +1,6 @@
 #!/usr/bin/env python3
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Copyright (C) 2026 Amanda Hariette Scott
 """check.py SERIAL_LOG SCENARIO OUTDIR - verify an n64osk QEMU test run.
 
 Compares the RESULT lines in the serial log with the EXPECT comments in

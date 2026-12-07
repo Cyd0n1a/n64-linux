@@ -1,2 +1,4 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Copyright (C) 2026 Amanda Hariette Scott
 # Packages local to this tree.
 source "$BR2_EXTERNAL_N64LINUX_PATH/package/n64osk/Config.in"

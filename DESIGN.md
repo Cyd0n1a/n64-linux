@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| Status | Draft for implementation; section 4 verified against source; phase 1, on-screen keyboard and phase 2 recorded (revision 5) |
+| Status | Draft for implementation; section 4 verified against source; phase 1, on-screen keyboard and phase 2 recorded; licences decided (revision 6) |
 | Date | 6 December 2026 |
 | Audience | Claude Code (implementer) and the human project lead (reviewer, hardware tester) |
 | Target | Nintendo 64 retail console with 8 MiB RDRAM (Expansion Pak), flashcart boot |
@@ -139,7 +139,7 @@ Two toolchains, both built by script and pinned in `versions.lock`:
 
 ### 6.2 Loader: `n64boot` (`loader/`)
 
-A new libdragon application. Do not copy code from clbr/n64bootloader (GPL-3.0) unless decision D2 permits; write from the behaviour described here.
+A new libdragon application, GPL-3.0-or-later (D2). It is written from the behaviour described here; code from clbr/n64bootloader (GPL-3.0) is licence-compatible and may be adapted if needed, with the origin recorded in the commit message.
 
 Responsibilities, in order:
 
@@ -274,11 +274,13 @@ Claude Code works through phases in order and does not start a phase until the p
 
 ## 10. Licensing rules
 
-- Kernel patches: GPL-2.0 only, with `SPDX-License-Identifier` headers.
+- Project code (loader, `userland/`, `tools/`, build scripts, Makefiles, configuration fragments and the root filesystem overlay): GPL-3.0-or-later (D2, D8), per the top-level `LICENSE`. Each file carries `SPDX-License-Identifier: GPL-3.0-or-later` and `Copyright (C) 2026 Amanda Hariette Scott`.
+- Kernel patches: GPL-2.0 only, with `SPDX-License-Identifier` headers. They are the exception to the top-level `LICENSE`.
+- Patches to Buildroot and to Buildroot packages (`rootfs/buildroot-patches/`, `rootfs/patches/`) follow the licence of the code they patch.
 - libdragon's own code: Unlicense. May be adapted into kernel code; record the origin file in the commit message.
 - libdragon-vendored FatFs: BSD-style; not needed in-kernel, do not port.
 - libdragon-vendored libcart: **licence unconfirmed. Do not copy or closely adapt any of it until D5 is resolved.**
-- clbr/n64bootloader: GPL-3.0. Do not copy into the loader unless D2 chooses GPL-3.0 for the loader.
+- clbr/n64bootloader: GPL-3.0. May be adapted into the loader (GPL-3.0-or-later since D2); record the origin in the commit message. Not into kernel patches.
 - No Nintendo IPL3, CIC data or proprietary boot code may be committed or embedded in built ROMs.
 
 ## 11. Testing and measurement
@@ -331,13 +333,13 @@ Claude Code is unlikely to be able to run ares or touch hardware. When a phase n
 | ID | Decision | Default if undecided |
 |---|---|---|
 | D1 | Where to mirror the archived libdragon tree | Project-owned git mirror of `preview` at 39d0d609 |
-| D2 | Loader licence | Unlicense or MIT, written from scratch (no GPL-3.0 code) |
+| D2 | Loader licence. *Resolved (7 Dec 2026):* GPL-3.0-or-later | - |
 | D3 | squashfs compressor | XZ (smaller image; revisit if decompression memory is a problem) |
 | D4 | Static or dynamic userland linking | Static, revisit after phase 4 |
 | D5 | libcart licence outcome and SD/USB driver sourcing. *Evidence (6 Dec 2026):* upstream github.com/devwizard64/libcart (commit 82b0278b) carries a permissive licence, "Copyright (C) 2022 - 2023 devwizard", MIT wording without the notice-retention clause (MIT No Attribution), which is GPL-2.0 compatible. libdragon's vendored `src/libcart/cart.c` has no licence header and says it was adapted from upstream | Block 7.3 and 7.4 until resolved |
 | D6 | Name for MAINTAINERS entry | Ask before phase 7 |
 | D7 | Keep 64-bit kernel + N32, or switch to 32-bit kernel + o32 to save RAM | Keep 64-bit/N32 (known working); measure 32-bit/o32 in phase 4 |
-| D8 | Licence for project-written code outside the loader and kernel patches: `userland/` (n64osk), `tools/`, build scripts | Ask; no licence headers until decided |
+| D8 | Licence for project-written code outside the loader and kernel patches: `userland/` (n64osk), `tools/`, build scripts. *Resolved (7 Dec 2026):* GPL-3.0-or-later; kernel patches stay GPL-2.0-only | - |
 
 ## 14. Repository layout
 

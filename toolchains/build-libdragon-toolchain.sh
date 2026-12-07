@@ -1,4 +1,6 @@
 #!/usr/bin/env bash
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Copyright (C) 2026 Amanda Hariette Scott
 # Build the libdragon bare-metal toolchain (mips64-elf) used only by the
 # loader (DESIGN.md 6.1, toolchain 1).
 #

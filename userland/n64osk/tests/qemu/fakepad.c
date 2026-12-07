@@ -1,3 +1,5 @@
+/* SPDX-License-Identifier: GPL-3.0-or-later */
+/* Copyright (C) 2026 Amanda Hariette Scott */
 /*
  * fakepad - stand-in for an N64 controller in the QEMU test.
  *

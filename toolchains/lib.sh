@@ -1,4 +1,6 @@
 # shellcheck shell=bash
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Copyright (C) 2026 Amanda Hariette Scott
 # Shared helpers for the toolchain build scripts. Source, do not execute.
 
 set -euo pipefail

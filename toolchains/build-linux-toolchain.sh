@@ -1,4 +1,6 @@
 #!/usr/bin/env bash
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Copyright (C) 2026 Amanda Hariette Scott
 # Build the Linux toolchain (mips64-buildroot-linux-musl, N32 default
 # ABI, -march=vr4300) with Buildroot (DESIGN.md 6.1, toolchain 2).
 #

@@ -1,4 +1,6 @@
 #!/bin/busybox sh
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Copyright (C) 2026 Amanda Hariette Scott
 # /init for the n64osk QEMU test. The rest of start-up is the real rootfs
 # path: BusyBox init with the project's inittab, rcS and fstab (plus a
 # ::once: line for test.sh), so rcS starts n64osk and init starts the

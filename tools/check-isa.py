@@ -1,4 +1,6 @@
 #!/usr/bin/env python3
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Copyright (C) 2026 Amanda Hariette Scott
 """check-isa.py - fail if MIPS code uses anything the NEC VR4300 lacks.
 
 The VR4300 implements MIPS III. It does not implement MIPS IV, MIPS V,

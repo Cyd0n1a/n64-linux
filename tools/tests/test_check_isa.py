@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Copyright (C) 2026 Amanda Hariette Scott
 """Tests for tools/check-isa.py. Run: python3 -m unittest discover -s tools/tests"""
 
 import contextlib

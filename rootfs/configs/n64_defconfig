@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Copyright (C) 2026 Amanda Hariette Scott
 # Buildroot defconfig for the N64 Linux toolchain and root filesystem
 # (DESIGN.md 6.1 toolchain 2, and 6.5). One configuration and one output
 # directory serve both: `make toolchain` for the compiler, `make` for the

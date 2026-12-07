@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Copyright (C) 2026 Amanda Hariette Scott
 """Minimal ELF writer for tests: one executable section, optional symbols."""
 
 import struct

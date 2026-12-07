@@ -1,4 +1,6 @@
 #!/usr/bin/env python3
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Copyright (C) 2026 Amanda Hariette Scott
 """mkrom.py - assemble the N64 Linux ROM (DESIGN.md 5.2).
 
     mkrom.py --loader n64boot.z64 --kernel vmlinux.32 --rootfs rootfs.squashfs \\

@@ -1,3 +1,5 @@
+/* SPDX-License-Identifier: GPL-3.0-or-later */
+/* Copyright (C) 2026 Amanda Hariette Scott */
 /*
  * romcheck - run n64boot's checks (bootlogic.c) over a ROM file on the
  * build host. Prints the plan and argv, or "error: ..." and exits 1.

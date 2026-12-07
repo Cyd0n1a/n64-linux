@@ -1,3 +1,5 @@
+/* SPDX-License-Identifier: GPL-3.0-or-later */
+/* Copyright (C) 2026 Amanda Hariette Scott */
 /*
  * n64boot - N64 Linux loader (DESIGN.md 6.2).
  *

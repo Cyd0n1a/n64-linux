@@ -1,3 +1,5 @@
+/* SPDX-License-Identifier: GPL-3.0-or-later */
+/* Copyright (C) 2026 Amanda Hariette Scott */
 /*
  * plan - turn a test description into a fakepad script by simulating the
  * on-screen keyboard (osk.c) to find the button presses that type text.

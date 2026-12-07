@@ -15,8 +15,10 @@ section 15 plus practical notes. If the two disagree, DESIGN.md wins.
 - libdragon never runs alongside the kernel: it is never linked into the
   kernel or into userland (DESIGN.md section 2).
 - Respect the licence gates (DESIGN.md section 10). When unsure, stop and
-  ask. Do not copy from clbr/n64bootloader (GPL-3.0) or libcart until the
-  relevant decision (D2, D5) is made.
+  ask. Project code is GPL-3.0-or-later and kernel patches GPL-2.0-only;
+  new project files get the SPDX and copyright header lines. Do not copy
+  from libcart until D5 is made, nor from any GPL-3.0 source into kernel
+  patches.
 - Kernel changes: small, separately reviewable patches in kernel/patches/,
   upstream-style commit messages, GPL-2.0, `checkpatch.pl --strict` clean.
 - Never commit built ROMs, Nintendo boot code, CIC data or anything taken

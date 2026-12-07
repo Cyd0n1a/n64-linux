@@ -1,3 +1,5 @@
+/* SPDX-License-Identifier: GPL-3.0-or-later */
+/* Copyright (C) 2026 Amanda Hariette Scott */
 /* Host unit tests for osk.c. Run: make test */
 #include "osk.h"
 

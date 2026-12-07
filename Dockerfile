@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Copyright (C) 2026 Amanda Hariette Scott
 # Pinned host environment for the N64 Linux build (DESIGN.md 6.6).
 #
 # Build with `make docker-image`; it passes BASE from versions.lock

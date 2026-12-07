@@ -1,3 +1,5 @@
+/* SPDX-License-Identifier: GPL-3.0-or-later */
+/* Copyright (C) 2026 Amanda Hariette Scott */
 /*
  * bootlogic.c - n64boot's ROM and kernel checks (see bootlogic.h).
  * Messages match tools/romlib.py where the rules are shared.

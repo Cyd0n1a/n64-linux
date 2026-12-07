@@ -38,3 +38,21 @@ Debian or Ubuntu host with the packages listed in the Dockerfile.
 | `tools/` | `check-isa.py` and, later, ROM tools; tests in `tools/tests/` |
 | `docs/` | Measurements, boot logs, upstream material |
 | `out/` | Build output (git-ignored) |
+
+## Licence
+
+Copyright (C) 2026 Amanda Hariette Scott.
+
+The project's own code (loader, `userland/`, `tools/`, build scripts,
+Makefiles, configuration fragments and the root filesystem overlay) is
+licensed under the GNU General Public License, version 3 or (at your
+option) any later version; see `LICENSE`. Each file carries an
+`SPDX-License-Identifier: GPL-3.0-or-later` line.
+
+Exceptions:
+
+- Kernel patches in `kernel/patches/` are GPL-2.0-only, as the kernel
+  requires, and say so in their own SPDX headers.
+- Patches to Buildroot and its packages (`rootfs/buildroot-patches/`,
+  `rootfs/patches/`) follow the licence of the code they patch.
+- `third_party/libdragon` keeps its own licences.

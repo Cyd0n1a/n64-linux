@@ -1,4 +1,6 @@
 #!/usr/bin/env python3
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Copyright (C) 2026 Amanda Hariette Scott
 """inspect-rom.py - decode and validate an N64 Linux ROM (DESIGN.md 5.2, 6.3).
 
     inspect-rom.py n64linux.z64 [--libdragon DIR]

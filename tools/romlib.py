@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Copyright (C) 2026 Amanda Hariette Scott
 """romlib.py - N64 Linux ROM layout, payload directory and validation.
 
 Shared by tools/mkrom.py and tools/inspect-rom.py (DESIGN.md 5.2, 6.3).

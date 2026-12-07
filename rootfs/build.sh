@@ -1,4 +1,6 @@
 #!/usr/bin/env bash
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Copyright (C) 2026 Amanda Hariette Scott
 # Build the root filesystem (DESIGN.md 6.5).
 #
 # Runs toolchains/build-linux-toolchain.sh first (idempotent: it fetches

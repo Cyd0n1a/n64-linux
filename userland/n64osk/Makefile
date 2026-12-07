@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Copyright (C) 2026 Amanda Hariette Scott
 # n64osk - on-screen keyboard. Built for the target by the Buildroot
 # package rootfs/package/n64osk; `make test` builds and runs the unit
 # tests on the build host.

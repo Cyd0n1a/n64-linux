@@ -1,4 +1,6 @@
 #!/usr/bin/env python3
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Copyright (C) 2026 Amanda Hariette Scott
 """check-loader.py - build-time checks for n64boot (DESIGN.md 6.2).
 
     check-loader.py n64boot.elf n64boot.z64 [--reserve BYTES]

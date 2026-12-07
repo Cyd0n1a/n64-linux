@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Copyright (C) 2026 Amanda Hariette Scott
 """Tests for tools/romlib.py, mkrom.py and inspect-rom.py."""
 
 import contextlib

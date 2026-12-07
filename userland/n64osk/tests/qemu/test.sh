@@ -1,4 +1,6 @@
 #!/bin/sh
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Copyright (C) 2026 Amanda Hariette Scott
 # Runs from inittab (::once:), output on the serial console.
 echo "TEST fb0 $(cat /sys/class/graphics/fb0/virtual_size) $(cat /sys/class/graphics/fb0/bits_per_pixel) bpp"
 echo "TEST n64osk $(pidof n64osk >/dev/null && echo running || echo 'not running')"

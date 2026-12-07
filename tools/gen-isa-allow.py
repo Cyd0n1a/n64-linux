@@ -1,4 +1,6 @@
 #!/usr/bin/env python3
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Copyright (C) 2026 Amanda Hariette Scott
 """gen-isa-allow.py - draft allow-list entries from check-isa.py output.
 
     tools/check-isa.py --max-report 0 out/kernel/vmlinux.32 \\

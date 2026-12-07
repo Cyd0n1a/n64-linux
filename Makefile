@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Copyright (C) 2026 Amanda Hariette Scott
 # N64 Linux - top-level build (DESIGN.md 6.6).
 #
 #   make toolchains        both toolchains (phase 0)
