@@ -8,7 +8,8 @@
 # and never calls decode_configs() (arch/mips/kernel/cpu-probe.c). Guards
 # spot-checked in source: cpu_has_dsp (switch_to.h, signal.c),
 # cpu_has_userlocal (syscall.c), cpu_has_mmid (tlb-r4k.c), cpu_has_mips_r
-# and cpu_wait (reset.c, idle.c).
+# and cpu_wait (reset.c, idle.c), cpu_has_fre (fpu.h, for the Config5
+# accesses that MIPS_FP_SUPPORT brings in).
 #
 # Entries are restricted to the categories found, so any other kind of
 # problem in the same function still fails the check.
@@ -20,7 +21,7 @@
 #
 # Built from Linux v7.3.8 (5c986616) with kernel/n64.config.
 
-__compute_return_epc_for_insn      ase               # DSP ASE (cpu_has_dsp)
+__compute_return_epc_for_insn      ase mips32r1      # DSP ASE (cpu_has_dsp); MIPS32 CP0 select registers
 __schedule                         ase mips32r1      # DSP ASE (cpu_has_dsp); MIPS32 CP0 select registers
 __se_sys_set_thread_area           mips32r1          # MIPS32 CP0 select registers
 __update_tlb                       mips32r1          # MIPS32 CP0 select registers
@@ -36,6 +37,7 @@ cpu_probe                          ase mips32r1      # MIPS32 CP0 select registe
 cpu_set_mt_per_tc_perf.constprop.0 mips32r1          # MIPS32 CP0 select registers
 decode_config3.constprop.0         mips32r1          # MIPS32 CP0 select registers
 decode_configs.constprop.0         mips32r1          # MIPS32 CP0 select registers
+do_ade                             mips32r1          # MIPS32 CP0 select registers
 do_msa_fpe                         ase               # MSA (cpu_has_msa)
 do_mt                              ase               # MT ASE (cpu_has_mipsmt)
 dump_tlb_all                       mips32r1          # MIPS32 CP0 select registers
@@ -57,6 +59,7 @@ make_uffd_wp_pte.isra.0            mips32r1          # MIPS32 CP0 select registe
 mips_clear_watch_registers         mips32r1          # MIPS32 CP0 select registers
 mips_probe_watch_registers         mips32r1          # MIPS32 CP0 select registers
 mips_read_watch_registers          mips32r1          # MIPS32 CP0 select registers
+own_fpu_inatomic                   mips32r1          # MIPS32 CP0 select registers
 per_cpu_trap_init                  mips32r1          # MIPS32 CP0 select registers
 pte_clear.isra.0                   mips32r1          # MIPS32 CP0 select registers
 ptep_clear_flush                   mips32r1          # MIPS32 CP0 select registers
