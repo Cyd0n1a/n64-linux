@@ -1,5 +1,7 @@
 # N64 Linux with a libdragon boot stage
 
+![Screenshot](docs/screenshots/shell.png) <br>
+
 Current mainline Linux on a retail Nintendo 64 with the Expansion Pak,
 booted by libdragon's open-source IPL3 and a small libdragon loader, built
 from pinned sources by one set of scripts. See [DESIGN.md](DESIGN.md).
