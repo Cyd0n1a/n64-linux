@@ -3,6 +3,9 @@
 #   make toolchains        both toolchains (phase 0)
 #   make kernel            out/kernel/vmlinux.32 (phase 1)
 #   make rootfs            out/rootfs/rootfs.squashfs (phase 1)
+#   make loader            out/loader/n64boot.z64 (phase 2)
+#   make rom               out/n64linux.z64, built and inspected (phase 2);
+#                          ROM_CMDLINE adds kernel command-line tokens
 #   make check             unit tests, plus check-isa over built artefacts
 #   make osk-qemu-test     on-screen keyboard end-to-end test (QEMU x86-64)
 #   make docker-<target>   run any target inside the pinned build container
@@ -48,14 +51,16 @@ osk-qemu-test:
 CHECK_ISA = $(PYTHON) $(TOP)/tools/check-isa.py -q
 ISA_SMOKE = $(wildcard $(OUT)/build/smoke-libdragon/t.o $(OUT)/build/smoke-linux/t)
 ISA_KERNEL = $(wildcard $(OUT)/kernel/vmlinux $(OUT)/kernel/vmlinux.32)
+ISA_LOADER = $(wildcard $(OUT)/loader/n64boot.elf)
 # Only once a rootfs image exists: a partial Buildroot run leaves an empty target/.
 ISA_ROOTFS = $(if $(wildcard $(OUT)/rootfs/rootfs.squashfs),$(OUT)/build/buildroot/target)
 
 check-isa-artefacts:
-	@if [ -z "$(strip $(ISA_SMOKE)$(ISA_KERNEL)$(ISA_ROOTFS))" ]; then \
+	@if [ -z "$(strip $(ISA_SMOKE)$(ISA_KERNEL)$(ISA_LOADER)$(ISA_ROOTFS))" ]; then \
 		echo "check-isa: no built artefacts yet"; fi
 	$(if $(strip $(ISA_SMOKE)),$(CHECK_ISA) $(ISA_SMOKE))
 	$(if $(strip $(ISA_KERNEL)),$(CHECK_ISA) --allow $(TOP)/kernel/isa-allow.txt $(ISA_KERNEL))
+	$(if $(strip $(ISA_LOADER)),$(CHECK_ISA) $(ISA_LOADER))
 	$(if $(strip $(ISA_ROOTFS)),$(CHECK_ISA) $(ISA_ROOTFS))
 
 check: test check-isa-artefacts
@@ -68,10 +73,23 @@ kernel:
 rootfs:
 	$(TOP)/rootfs/build.sh
 
-# --- Later phases (not implemented yet) ----------------------------------
+# --- Phase 2 -------------------------------------------------------------
 
-loader rom:
-	@echo "make $@: not implemented yet (DESIGN.md phase 2)"; exit 1
+loader:
+	$(TOP)/loader/build.sh
+
+ROM = $(OUT)/n64linux.z64
+ROM_CMDLINE ?=
+# Set ROM_DEPS= to assemble from existing artefacts without rebuilding.
+ROM_DEPS ?= loader kernel rootfs
+
+rom: $(ROM_DEPS)
+	$(PYTHON) $(TOP)/tools/mkrom.py --loader $(OUT)/loader/n64boot.z64 \
+		--kernel $(OUT)/kernel/vmlinux.32 --rootfs $(OUT)/rootfs/rootfs.squashfs \
+		--cmdline "$(ROM_CMDLINE)" -o $(ROM)
+	$(PYTHON) $(TOP)/tools/inspect-rom.py $(ROM)
+
+# --- Later phases (not implemented yet) ----------------------------------
 
 measure-static:
 	@echo "make $@: not implemented yet (DESIGN.md phase 4)"; exit 1
@@ -80,7 +98,8 @@ measure-static:
 
 # Removes build trees but keeps downloads and installed toolchains.
 clean:
-	rm -rf $(OUT)/build $(OUT)/kernel $(OUT)/rootfs $(OUT)/buildroot-src $(OUT)/linux-src \
+	rm -rf $(OUT)/build $(OUT)/kernel $(OUT)/rootfs $(OUT)/loader $(OUT)/n64linux.z64 \
+		$(OUT)/buildroot-src $(OUT)/linux-src \
 		$(OUT)/stamps/buildroot-patched $(OUT)/stamps/kernel-patched
 
 # Removes everything under out/, including downloads and toolchains.

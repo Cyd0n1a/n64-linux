@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| Status | Draft for implementation; section 4 verified against source; phase 1 findings and on-screen keyboard recorded (revision 4) |
+| Status | Draft for implementation; section 4 verified against source; phase 1, on-screen keyboard and phase 2 recorded (revision 5) |
 | Date | 6 December 2026 |
 | Audience | Claude Code (implementer) and the human project lead (reviewer, hardware tester) |
 | Target | Nintendo 64 retail console with 8 MiB RDRAM (Expansion Pak), flashcart boot |
@@ -154,8 +154,12 @@ Responsibilities, in order:
 
 Build-time checks (fail the build):
 
-- Loader `_end` symbol below 0x80101000 minus a configurable stack and heap reserve (default 256 KiB).
-- Loader links against the pinned libdragon only.
+- Loader `end` symbol below 0x80101000 minus a configurable heap reserve. *Corrected (phase 2):* default 0xA8000 (672 KiB), not 256 KiB. libdragon's `console_init()` alone allocates two 640x240 16-bit framebuffers (614,400 bytes) from the low heap; the stack is at the top of RAM, not in this region (section 4).
+- Loader links against the pinned libdragon only: `loader/build.sh` checks the submodule commit and builds libdragon from it into the toolchain prefix.
+- Loader ROM (libdragon header, IPL3 and compressed loader ELF) fits below the directory at 0x100000.
+- `check-isa.py` passes on the loader ELF.
+
+*Implementation (phase 2):* the ROM and kernel rules live in `loader/bootlogic.c`, which has no libdragon dependency. `tools/tests/test_loader_logic.py` builds it for the host and checks that it accepts and rejects exactly the ROMs `tools/romlib.py` does, and produces the same load plan and argv (including 300 random header mutations and the real `vmlinux.32`). `loader/n64boot.c` does the I/O. The steps run in the order 1, 2, 3, 5, 4, 7, 6, 8, since step 4 needs the kernel range from step 5 and a bad command line should fail before the copy. Every PI DMA is wrapped in D-cache writeback-invalidate and invalidate of the destination. Besides the stack, L2 checks libdragon's exported heap bounds: `__heap_end` (growing up) must be below the kernel and `__heap_top` (top-of-memory allocations, growing down) above it.
 
 Runtime diagnostics: every halt path prints a one-line reason and the failing value in hex.
 
@@ -164,19 +168,21 @@ Runtime diagnostics: every halt path prints a one-line reason and the failing va
 One 4 KiB block, big-endian, at cart offset 0x100000:
 
 ```
-struct n64boot_dir {
-    char     magic[8];        /* "N64LNXD1" */
-    uint32_t version;         /* 1 */
-    uint32_t header_crc32;    /* over bytes 16..4095 with this field zero */
-    uint32_t kernel_offset;   /* cart offset, 64 KiB aligned */
-    uint32_t kernel_size;
-    uint32_t rootfs_offset;   /* cart offset, 64 KiB aligned */
-    uint32_t rootfs_size;
-    uint32_t flags;           /* reserved, 0 */
-    char     cmdline[1024];   /* NUL-terminated extra tokens, space separated */
-    uint8_t  reserved[...];   /* pad to 4096 */
+struct n64boot_dir {          /* byte offset */
+    char     magic[8];        /*  0: "N64LNXD1" */
+    uint32_t version;         /*  8: 1 */
+    uint32_t header_crc32;    /* 12: CRC-32 (IEEE, as zlib) of all 4096 bytes with this field zero */
+    uint32_t kernel_offset;   /* 16: cart offset, 64 KiB aligned, >= 0x110000 */
+    uint32_t kernel_size;     /* 20 */
+    uint32_t rootfs_offset;   /* 24: cart offset, 64 KiB aligned, after the kernel */
+    uint32_t rootfs_size;     /* 28 */
+    uint32_t flags;           /* 32: reserved, 0 */
+    char     cmdline[1024];   /* 36: extra tokens, space separated, printable ASCII, NUL-padded */
+    uint8_t  reserved[3036];  /* 1060: zero */
 };
 ```
+
+*Phase 2:* the CRC covers the whole block (the draft's "bytes 16..4095" left the magic and version unprotected). The command line must not set `n64cart.start` or `n64cart.size`; the loader adds them as `n64cart.start=0x<rootfs_offset>` and `n64cart.size=0x<rootfs_size rounded up to 4 KiB>`, so the kernel's argv is `n64boot`, those two, then the directory tokens. `mkrom.py` also requires that the loader ROM carries a libdragon IPL3, by comparing its bytes from 0x40 with libdragon's `boot/bin/ipl3_{prod,compat,dev}.z64`. `n64tool` copies the production IPL3 verbatim and patches only header fields below 0x40, so this proves goal G2 without storing anything of Nintendo's. libdragon's IPL3 verifies no header checksum, so writing the directory into the first 1 MiB needs no CRC fix-up.
 
 `tools/mkrom.py` writes it; `tools/inspect-rom.py` decodes and validates it. Both have unit tests.
 
@@ -279,7 +285,7 @@ Claude Code works through phases in order and does not start a phase until the p
 
 ### Automated (Claude Code runs these)
 
-- Unit tests for `mkrom.py` and `inspect-rom.py` (directory round-trip, CRC, alignment, overlap detection).
+- Unit tests for `mkrom.py` and `inspect-rom.py` (directory round-trip, CRC, alignment, overlap detection), and the C-versus-Python loader logic cross-check (6.2).
 - `check-isa.py` over kernel and every ELF in the rootfs.
 - Static budget check (`make measure-static`): kernel text+data+bss, squashfs size, framebuffer and ALSA allocations, compared against the table below; fails if the projected free RAM falls below the threshold.
 - `checkpatch.pl` over every kernel patch.

@@ -6,7 +6,9 @@ from pinned sources by one set of scripts. See [DESIGN.md](DESIGN.md).
 
 ## Status
 
-Phase 1 (kernel and root filesystem build, no project patches). Phase 0 delivered the skeleton, pinned versions, toolchain scripts and ISA checker.
+Phase 2 (loader, payload directory, ROM tools). Earlier: phase 0 (skeleton,
+pinned versions, toolchain scripts, ISA checker), phase 1 (kernel and root
+filesystem builds), and the on-screen keyboard (`userland/n64osk`).
 
 ## Quick start
 
@@ -15,7 +17,7 @@ git clone --recurse-submodules <this repository>
 cd n64linux
 make docker-pin          # once, on a host that can reach Docker Hub
 make docker-toolchains   # build both toolchains in the pinned container
-make docker-kernel docker-rootfs
+make docker-rom          # loader, kernel, rootfs -> out/n64linux.z64
 make docker-check        # unit tests and ISA checks
 ```
 
@@ -31,7 +33,8 @@ Debian or Ubuntu host with the packages listed in the Dockerfile.
 | `third_party/libdragon/` | libdragon at the pinned commit (submodule) |
 | `rootfs/` | Buildroot external tree, defconfigs and patches |
 | `kernel/` | Kernel config fragment and patch series (phase 1+) |
-| `loader/` | `n64boot` (phase 2) |
+| `loader/` | `n64boot`, the libdragon boot stage |
+| `userland/` | Project-written target programs (`n64osk`) |
 | `tools/` | `check-isa.py` and, later, ROM tools; tests in `tools/tests/` |
 | `docs/` | Measurements, boot logs, upstream material |
 | `out/` | Build output (git-ignored) |

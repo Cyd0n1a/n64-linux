@@ -48,6 +48,9 @@ section 15 plus practical notes. If the two disagree, DESIGN.md wins.
 - Patches to Buildroot itself go in `rootfs/buildroot-patches/`. Patches
   to Buildroot packages go in `rootfs/patches/<package>/<version>/`
   (`BR2_GLOBAL_PATCH_DIR`).
+- ROM rules exist twice, on purpose: `tools/romlib.py` (mkrom, inspect)
+  and `loader/bootlogic.c` (the loader at run time). Change both together;
+  `tools/tests/test_loader_logic.py` fails if they disagree.
 - `userland/` holds project-written target programs, built by local
   Buildroot packages in `rootfs/package/`. `make test` runs their host
   unit tests; `make osk-qemu-test` runs the on-screen keyboard end to end
