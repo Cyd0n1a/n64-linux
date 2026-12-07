@@ -6,9 +6,11 @@ from pinned sources by one set of scripts. See [DESIGN.md](DESIGN.md).
 
 ## Status
 
-Phase 2 (loader, payload directory, ROM tools). Earlier: phase 0 (skeleton,
-pinned versions, toolchain scripts, ISA checker), phase 1 (kernel and root
-filesystem builds), and the on-screen keyboard (`userland/n64osk`).
+Phase 3 (first boot), waiting for the first ROM build and boot tests on
+ares and hardware; the steps are in `docs/phase3-first-boot.md`. Earlier:
+phase 0 (skeleton, pinned versions, toolchain scripts, ISA checker), phase 1
+(kernel and root filesystem builds), phase 2 (loader, payload directory,
+ROM tools) and the on-screen keyboard (`userland/n64osk`).
 
 ## Quick start
 

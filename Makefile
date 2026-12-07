@@ -141,11 +141,18 @@ docker-pin:
 	sed -i "s|^DOCKER_BASE_DIGEST=.*|DOCKER_BASE_DIGEST=$$digest|" $(TOP)/versions.lock; \
 	echo "pinned $(DOCKER_BASE_IMAGE)@$$digest in versions.lock"
 
-DOCKER_RUN = $(DOCKER) run --rm -it $(PROXY_VARS) $(DOCKER_RUN_FLAGS) \
+# -t only when stdin is a terminal, so docker targets also work from scripts.
+DOCKER_TTY := $(shell [ -t 0 ] && echo -t)
+DOCKER_RUN = $(DOCKER) run --rm -i $(DOCKER_TTY) $(PROXY_VARS) $(DOCKER_RUN_FLAGS) \
 	-v $(TOP):/work -w /work $(DOCKER_IMAGE)
 
 docker-shell: docker-image
 	$(DOCKER_RUN) bash
 
+# Variables given on the command line that are passed into the container,
+# e.g. make docker-rom ROM_CMDLINE="ignore_loglevel".
+DOCKER_MAKE_VARS = $(foreach v,ROM_CMDLINE ROM_DEPS STRICT_HASHES,\
+	$(if $(filter command line,$(origin $(v))),'$(v)=$($(v))'))
+
 docker-%: docker-image
-	$(DOCKER_RUN) make $*
+	$(DOCKER_RUN) make $* $(DOCKER_MAKE_VARS)
