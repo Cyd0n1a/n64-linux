@@ -6,9 +6,11 @@ downloaded in the development sandbox, and an emulator and a console, so the
 steps below are for the human lead. Paste or commit the outputs listed under
 "Send back"; Claude records them in `docs/logs/` and `docs/measurements.md`.
 
-Nothing in this phase has run end to end yet: the Docker build, the pinned
-toolchains and the Buildroot root filesystem have only been checked in parts
-(see `docs/measurements.md`). Expect the first problems in step 1.
+The loader and kernel have booted to a shell in ares in the development
+sandbox, with stand-in toolchains and a stand-in root filesystem, and the
+on-screen keyboard typed commands there (`docs/logs/2026-12-07-ares-smoke/`).
+The Docker build, the pinned toolchains and the Buildroot root filesystem
+have not run end to end yet, so expect the first problems in step 1.
 
 ## 1. Build the ROM
 
@@ -101,6 +103,10 @@ rcS prints only counts from kernel start).
 
 At the prompt, run the same commands as on ares and photograph the screen
 after each, then `dmesg | more` page by page.
+
+Also look at the left edge of the screen: on ares the first character
+column is cut off (DESIGN.md R16). Say whether you can read the first
+letter of each line on your TV.
 
 Send back: the photos, the stopwatch time, the flashcart model and firmware
 version, `sc64.log` if you have one, and anything that differs from ares

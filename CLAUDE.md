@@ -57,6 +57,10 @@ section 15 plus practical notes. If the two disagree, DESIGN.md wins.
   Buildroot packages in `rootfs/package/`. `make test` runs their host
   unit tests; `make osk-qemu-test` runs the on-screen keyboard end to end
   under QEMU (needs qemu-system-x86_64, busybox-static and libelf headers).
+- `tools/ares/` runs ares headless (Xvfb), types through n64osk with the
+  QEMU test's planner and reads dmesg through ares's gdb server. ares is
+  not pinned or built by the project; set `ARES` to a binary. Use it
+  before handing a boot test to the human lead, and say so.
 - The libdragon submodule URL points at upstream until the D1 mirror
   exists. Repoint with `git submodule set-url third_party/libdragon <url>`;
   the pinned commit does not change.

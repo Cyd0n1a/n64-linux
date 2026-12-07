@@ -1,0 +1,66 @@
+[    0.000000] Linux version 7.3.8 (root@vm) (mips64-buildroot-linux-musl-gcc (GCC) 16.2.0, GNU ld (GNU Binutils for Ubuntu) 2.42) #5 Mon Dec  7 21:48:06 GMT 2026
+[    0.000000] CPU0 revision is: 00000b22 (R4300)
+[    0.000000] FPU revision is: 00000a00
+[    0.000000] Primary instruction cache 16kB, VIPT, direct mapped, linesize 32 bytes.
+[    0.000000] Primary data cache 8kB, direct mapped, VIPT, cache aliases, linesize 16 bytes
+[    0.000000] Zone ranges:
+[    0.000000]   Normal   [mem 0x0000000000000000-0x00000000007fffff]
+[    0.000000] Movable zone start for each node
+[    0.000000] Early memory node ranges
+[    0.000000]   node   0: [mem 0x0000000000000000-0x00000000007fffff]
+[    0.000000] Initmem setup node 0 [mem 0x0000000000000000-0x00000000007fffff]
+[    0.000000] pcpu-alloc: s0 r0 d32768 u32768 alloc=1*32768
+[    0.000000] pcpu-alloc: [0] 0 
+[    0.000000] Kernel command line: console=tty0 root=/dev/n64cart rootfstype=squashfs ro n64cart.start=0x490000 n64cart.size=0xb7000
+[    0.000000] printk: log buffer data + meta data: 131072 + 458752 = 589824 bytes
+[    0.000000] Dentry cache hash table entries: 1024 (order: 1, 8192 bytes, linear)
+[    0.000000] Inode-cache hash table entries: 512 (order: 0, 4096 bytes, linear)
+[    0.000000] Built 1 zonelists, mobility grouping off.  Total pages: 2048
+[    0.000000] mem auto-init: stack:all(zero), heap alloc:off, heap free:off
+[    0.000000] SLUB: HWalign=32, Order=0-1, MinObjects=0, CPUs=1, Nodes=1
+[    0.000000] NR_IRQS: 8
+[    0.000000] clocksource: jiffies: mask: 0xffffffff max_cycles: 0xffffffff, max_idle_ns: 7645041785100000 ns
+[    0.000000] clocksource: MIPS: mask: 0xffffffff max_cycles: 0xffffffff, max_idle_ns: 40773556198 ns
+[    0.000025] sched_clock: 32 bits at 47MHz, resolution 21ns, wraps every 45812984821ns
+[    0.001835] Console: colour dummy device 80x25
+[    0.002130] printk: legacy console [tty0] enabled
+[    0.008793] Calibrating delay loop... 92.67 BogoMIPS (lpj=185344)
+[    0.050563] pid_max: default: 32768 minimum: 301
+[    0.054123] Mount-cache hash table entries: 512 (order: 0, 4096 bytes, linear)
+[    0.055553] Mountpoint-cache hash table entries: 512 (order: 0, 4096 bytes, linear)
+[    0.063587] VFS: Finished mounting rootfs on nullfs
+[    0.126432] Memory: 4256K/8192K available (2030K kernel code, 585K rwdata, 260K rodata, 180K init, 216K bss, 3456K reserved, 0K cma-reserved)
+[    0.140260] devtmpfs: initialized
+[    0.158717] futex hash table entries: 256 (6144 bytes on 1 NUMA nodes, total 6 KiB, linear).
+[    0.233913] Advanced Linux Sound Architecture Driver Initialized.
+[    0.238233] clocksource: Switched to clocksource MIPS
+[    0.606541] workingset: timestamp_bits=62 (anon: 57) max_order=11 bucket_order=0 (anon: 0)
+[    0.609814] squashfs: version 4.0 (2009/01/31) Phillip Lougher
+[    0.612429] io scheduler mq-deadline registered
+[    0.613685] io scheduler kyber registered
+[    0.617157] simple-framebuffer simple-framebuffer.0: simplefb: cannot reserve video memory at [mem 0x00480000-0x004a57ff]
+[    0.619522] simple-framebuffer simple-framebuffer.0: framebuffer at 0x480000, 0x25800 bytes
+[    0.620659] simple-framebuffer simple-framebuffer.0: format=r5g5b5a1, mode=320x240x16, linelength=640
+[    0.634615] Console: switching to colour frame buffer device 40x30
+[    0.645081] simple-framebuffer simple-framebuffer.0: fb0: simplefb registered!
+[    0.680698] n64cart: n64cart: 732 kb disk
+[    0.696756] input: N64 controller as /devices/platform/n64joy/input/input0
+[    0.728553] input: N64 controller as /devices/platform/n64joy/input/input1
+[    0.758091] input: N64 controller as /devices/platform/n64joy/input/input2
+[    0.787927] input: N64 controller as /devices/platform/n64joy/input/input3
+[    0.811398] n64joy: 4 controller(s) connected
+[    0.954961] clk: Disabling unused clocks
+[    0.965239] ALSA device list:
+[    0.974915]   #0: N64 Audio
+[    1.014026] VFS: Mounted root (squashfs filesystem) readonly on device 259:0.
+[    1.088488] devtmpfs: mounted
+[    1.099131] VFS: Pivoted into new rootfs
+[    1.123921] Freeing unused kernel image (initmem) memory: 180K
+[    1.145546] This architecture does not have kernel memory protection.
+[    1.164412] Run /sbin/init as init process
+[    1.174414]   with arguments:
+[    1.174700]     /sbin/init
+[    1.174981]   with environment:
+[    1.175233]     HOME=/
+[    1.175505]     TERM=linux
+[    8.581290] input: N64 on-screen keyboard as /devices/virtual/input/input4

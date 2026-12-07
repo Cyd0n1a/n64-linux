@@ -51,3 +51,25 @@ toolchain before comparing.
 | Loader ROM (`n64boot.z64`: header, IPL3, compressed ELF) | 147,456 B, 14 % of the 1 MiB before the directory |
 | ISA check | 0 errors, 5 EMUX instructions allowed (`loader/isa-allow.txt`) |
 | Test ROM (real loader and kernel, placeholder rootfs) | 8 MiB; kernel ELF 3,484,368 B at 0x110000; `inspect-rom.py` valid, libdragon prod IPL3 |
+
+## Phase 3, ares smoke test (stand-in root filesystem)
+
+7 December 2026, in the development sandbox: ares built from source
+(99a40a4) and run headless (`tools/ares/`). The kernel and loader are the
+stand-in-toolchain builds above, with the phase 3 kernel fragment
+(`BINFMT_SCRIPT`, `MIPS_FP_SUPPORT`, `FUTEX`, no `LEGACY_PTYS`). The root
+filesystem is **not** the Buildroot one: busybox 1.36.1 (`defconfig`,
+static, `tc` off) and musl 1.2.6 built with the stand-in GCC for
+`-march=vr4300 -mabi=n32 -mhard-float`, plus the project's overlay and
+n64osk; 749,568 B squashfs (XZ, 64 KiB blocks). Details in
+`docs/logs/2026-12-07-ares-smoke/`. Figures are for orientation only.
+
+| Item | Value |
+|---|---|
+| `size vmlinux` text / data / BSS | 2,181,000 / 903,760 / 221,948 B = 3,306,708 B (+113,328 B, almost all FP support) |
+| Kernel "Memory:" line | 4256K/8192K available (2030K code, 585K rwdata, 260K rodata, 180K init, 216K bss, 3456K reserved) |
+| printk buffers | 131,072 + 458,752 = 589,824 B (`LOG_BUF_SHIFT=17`) |
+| `MemTotal` / `MemFree` / `MemAvailable` / `Slab` at the prompt | 4,916 / 732 / 1,528 / 1,784 KiB |
+| Same, before `LEGACY_PTYS` was turned off | 4,916 / 372 / 376 / 3,028 KiB |
+| Kernel start to `Run /sbin/init` | 1.16 s (ares) |
+| `rcS` uptime report | 8.76 s (ares); see R15 |

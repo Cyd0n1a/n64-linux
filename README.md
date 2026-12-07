@@ -37,7 +37,7 @@ Debian or Ubuntu host with the packages listed in the Dockerfile.
 | `kernel/` | Kernel config fragment and patch series (phase 1+) |
 | `loader/` | `n64boot`, the libdragon boot stage |
 | `userland/` | Project-written target programs (`n64osk`) |
-| `tools/` | `check-isa.py` and, later, ROM tools; tests in `tools/tests/` |
+| `tools/` | `check-isa.py`, ROM tools (`mkrom.py`, `inspect-rom.py`); tests in `tools/tests/`; headless ares helpers in `tools/ares/` |
 | `docs/` | Measurements, boot logs, upstream material |
 | `out/` | Build output (git-ignored) |
 
