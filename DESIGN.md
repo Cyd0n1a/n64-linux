@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| Status | Draft for implementation; section 4 verified against source; phase 1 findings recorded (revision 3) |
+| Status | Draft for implementation; section 4 verified against source; phase 1 findings and on-screen keyboard recorded (revision 4) |
 | Date | 6 December 2026 |
 | Audience | Claude Code (implementer) and the human project lead (reviewer, hardware tester) |
 | Target | Nintendo 64 retail console with 8 MiB RDRAM (Expansion Pak), flashcart boot |
@@ -147,7 +147,7 @@ Responsibilities, in order:
 2. If `get_memory_size() != 0x800000`, display "Expansion Pak required" and halt. `is_memory_expanded()` alone is not enough: it also accepts 0x7C0000 (iQue), and the kernel assumes exactly 8 MiB. Do not read the legacy `osMemSize` address 0xA0000318; under libdragon IPL3 the value comes from `__boot_memsize`.
 3. PI-DMA the payload directory from offset 0x100000 into a loader buffer; validate magic, version and CRC32.
 4. Check invariant L2 against the kernel's load range (computed from the ELF program headers, not assumed).
-5. DMA the ELF header and program headers. Require: ELF32, big-endian, `EM_MIPS`, `e_entry` in KSEG0. MIPS defines no `LOAD_OFFSET`, so the generic default of 0 applies and `p_paddr` equals `p_vaddr`: both are KSEG0 addresses (0x80101000 upwards), not physical. Take the physical address as `p_paddr & 0x1FFFFFFF` and require every `PT_LOAD` to land within [0x00101000, memsize - 64 KiB). Confirmed in phase 1: one `PT_LOAD`, `p_vaddr` = `p_paddr` = 0x80101000, file size 0x2D7640, memory size 0x3152D4 (v7.3.8 with `kernel/n64.config`), so the image ends at 0x004162D4 physical.
+5. DMA the ELF header and program headers. Require: ELF32, big-endian, `EM_MIPS`, `e_entry` in KSEG0. MIPS defines no `LOAD_OFFSET`, so the generic default of 0 applies and `p_paddr` equals `p_vaddr`: both are KSEG0 addresses (0x80101000 upwards), not physical. Take the physical address as `p_paddr & 0x1FFFFFFF` and require every `PT_LOAD` to land within [0x00101000, memsize - 64 KiB). Confirmed in phase 1: one `PT_LOAD`, `p_vaddr` = `p_paddr` = 0x80101000, file size 0x2D7648, memory size 0x3152D4 (v7.3.8 with `kernel/n64.config` as of 7 December), so the image ends at 0x004162D4 physical.
 6. For each `PT_LOAD`: invalidate the D-cache over the destination range, PI-DMA `p_filesz` bytes from ROM to KSEG1 alias of `p_paddr` (or KSEG0 with correct cache maintenance), zero-fill `p_memsz - p_filesz`. PI DMA requires 8-byte RDRAM alignment and 2-byte cart alignment; handle unaligned heads and tails explicitly.
 7. Build argv in loader `.data`: `{"n64boot", "n64cart.start=<v>", "n64cart.size=<v>", <extra cmdline tokens from directory>}`. Use `start` = `rootfs_offset` (bytes, hex) and `size` = `rootfs_size` rounded up to 4 KiB; `n64cart` rejects sizes that are not 4 KiB multiples, so `mkrom.py` pads the image. The argv array is an array of 32-bit words, not native pointers.
 8. Write back and invalidate the D-cache, invalidate the I-cache over the kernel range, disable interrupts, mask MI interrupts, and jump to `e_entry` with a0 = argc, a1 = address of the argv array (KSEG0, sign-extended to 64 bits), a2 = a3 = 0.
@@ -193,11 +193,24 @@ Buildroot external tree (`BR2_EXTERNAL`) with:
 
 - musl, BusyBox (shell, init, mount, ls, cat, dmesg, free, top, ps), statically linked unless measurement shows dynamic saves RAM (decision D4). *Phase 1:* Buildroot's default BusyBox configuration already has every applet listed; BusyBox has no evtest equivalent, so the `evtest` package is included. One Buildroot configuration (`rootfs/configs/n64_defconfig`) and output directory serve both the toolchain and the rootfs.
 - squashfs image, read-only, 64 KiB blocks (the kernel's squashfs caches are sized in blocks). Writable paths (`/tmp`, `/run`, `/var`) on tmpfs with explicit size caps (default 256 KiB each), from `/etc/fstab`; `rcS` recreates the skeleton's `/var` layout on the fresh tmpfs.
-- `/etc/inittab` starting a shell on the console (tty0 by default) and `/etc/init.d/rcS` printing uptime and `free` output once at boot (used by measurements).
+- `/etc/inittab` starting a shell on `tty1` and `/etc/init.d/rcS` starting the on-screen keyboard (6.7) and printing uptime and `free` output once at boot (used by measurements). *Corrected:* the shell must not run on `console`. The kernel never makes `/dev/console` a controlling terminal (`drivers/tty/tty_io.c`), so a shell there has no job control and Ctrl-C interrupts nothing; found by the 6.7 QEMU test.
 
 ### 6.6 Build orchestration
 
 Top-level `Makefile` with targets: `toolchains`, `loader`, `kernel`, `rootfs`, `rom`, `check`, `measure-static`, `clean`. A single `make rom` from a clean checkout produces `out/n64linux.z64`. A `Dockerfile` pins the host environment.
+
+### 6.7 On-screen keyboard: `n64osk` (`userland/n64osk/`)
+
+*Added at the human lead's request (7 December 2026).* The console has no keyboard, so a small static daemon turns the controller into one:
+
+- Reads every input device named `N64 controller` (n64joy) through evdev.
+- Draws a 40 x 5-row keyboard (320 x 56 pixels with the 8x8 console font) directly on `/dev/fb0`, over the console's own pixels, in whichever half of the screen does not hold the cursor. The console text buffer is never modified. Shrinking the console instead is impossible: fbcon only resizes a visible console by changing the video mode, and simplefb has none to offer (`fbcon_resize`).
+- Types the selected key through a `uinput` virtual keyboard. The VT keyboard handler binds to it like a real keyboard, so Ctrl, Shift, arrows and keymaps behave normally. n64joy's own button codes are all `BTN_*` (above `BTN_MISC`), so the VT handler ignores the controller itself.
+- Redraws when `/dev/vcsa` reports a console update (poll `POLLPRI`), after output settles for 30 ms or at most every 200 ms. Hiding the overlay writes the covered rows of `/dev/vcsa` back unchanged, which makes fbcon repaint them.
+- Reads glyphs from the console with `KDFONTOP`, so no font is bundled and the keyboard matches the console.
+- Controls: stick or D-pad move, A types, B Backspace, Start Enter, C buttons arrows, L and R hold Shift and Ctrl (on-screen Shf and Ctl keys are one-shot), Z shows or hides. While hidden only Z is acted on, so other programs can use the controller. n64joy reports stick up as positive Y, unlike the evdev convention; n64osk follows n64joy.
+- Kernel requirements: `INPUT_MISC`, `INPUT_UINPUT`, `FB_DEVICE` (4,100 bytes of kernel in total). Started by `rcS` with `-b`; exits with a message if no controller is connected.
+- Tests: host unit tests (`make test`) and an end-to-end test under QEMU x86-64 (`make osk-qemu-test`). The end-to-end test boots the pinned kernel source with the same console stack on a 320x240 virtual framebuffer, starts it through the project's real `inittab`, `rcS` and `fstab`, drives n64osk from a fake controller with n64joy's name and buttons, and checks typed commands, Shift, Ctrl-C, Backspace, history recall, stick navigation, hiding, and overlay placement and redraw from screenshots. It does not exercise the N64 drivers themselves.
 
 ## 7. Phase 2 kernel work
 
@@ -304,7 +317,7 @@ Claude Code is unlikely to be able to run ares or touch hardware. When a phase n
 | R10 | `SLUB_TINY` may become a `slab_tiny` boot option (RFC, Sept 2026) | Re-check config at each kernel bump |
 | R11 | musl reads the thread pointer with `rdhwr $3, $29`, which the VR4300 lacks, so every TLS access traps into kernel emulation | `check-isa.py` reports these as warnings; measure the cost in phase 4 before deciding whether a musl change is worth it |
 | R12 | The kernel contains 310 non-MIPS III instructions in generic code for CPU features the VR4300 lacks (DSP, MT, MSA, XPA, MIPS32 CP0 select registers, WAIT). Reached only after runtime CPU probing finds the feature, which it does not for `CPU_R4300` | Phase 1 allows them by function and category in `kernel/isa-allow.txt`. Experiment: a `mach-n64/cpu-feature-overrides.h` declaring the features absent removes 213 of them and 94 KB of kernel; candidate kernel patch for phase 4 or 5 |
-| R13 | No keyboard driver is configured and the controller is not a keyboard, so the shell on the framebuffer console accepts no input | Phase 3 relies on the boot report `rcS` prints; interactive use needs the USB console (7.4) or a keyboard driver |
+| R13 | No keyboard driver is configured and the controller is not a keyboard, so the shell on the framebuffer console accepts no input | *Addressed* by the on-screen keyboard (6.7); confirm on hardware in phase 3 |
 
 ## 13. Open decisions (human lead)
 
@@ -317,6 +330,7 @@ Claude Code is unlikely to be able to run ares or touch hardware. When a phase n
 | D5 | libcart licence outcome and SD/USB driver sourcing. *Evidence (6 Dec 2026):* upstream github.com/devwizard64/libcart (commit 82b0278b) carries a permissive licence, "Copyright (C) 2022 - 2023 devwizard", MIT wording without the notice-retention clause (MIT No Attribution), which is GPL-2.0 compatible. libdragon's vendored `src/libcart/cart.c` has no licence header and says it was adapted from upstream | Block 7.3 and 7.4 until resolved |
 | D6 | Name for MAINTAINERS entry | Ask before phase 7 |
 | D7 | Keep 64-bit kernel + N32, or switch to 32-bit kernel + o32 to save RAM | Keep 64-bit/N32 (known working); measure 32-bit/o32 in phase 4 |
+| D8 | Licence for project-written code outside the loader and kernel patches: `userland/` (n64osk), `tools/`, build scripts | Ask; no licence headers until decided |
 
 ## 14. Repository layout
 
@@ -333,7 +347,9 @@ Claude Code is unlikely to be able to run ares or touch hardware. When a phase n
 ├── kernel/
 │   ├── n64.config
 │   └── patches/
-├── rootfs/                 # BR2_EXTERNAL tree
+├── rootfs/                 # BR2_EXTERNAL tree (package/n64osk builds userland/n64osk)
+├── userland/
+│   └── n64osk/             # on-screen keyboard (6.7)
 ├── tools/
 │   ├── mkrom.py
 │   ├── inspect-rom.py

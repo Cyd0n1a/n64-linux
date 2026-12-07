@@ -1,0 +1,47 @@
+# n64osk QEMU test scenario, turned into a fakepad script by plan.c.
+# init prints /tmp/r* afterwards; check.py compares them with EXPECT lines.
+
+# 1. Typing, Shift held on the L trigger, Enter on Start.
+# EXPECT r1 Hi-OSK
+type echo Hi-OSK > /tmp/r1\n
+raw w P
+
+# 2. Ctrl held on the R trigger: interrupt cat with Ctrl-C. If Ctrl-C
+#    failed, the next line would be eaten by cat and r2 would not exist.
+# EXPECT r2 ok2
+type cat\n
+raw .{
+type c
+raw }.
+type echo ok2 > /tmp/r2\n
+
+# 3. Backspace on B.
+# EXPECT r3 y
+type echo x
+raw B
+type y > /tmp/r3\n
+
+# 4. History on C-up: delete r3, then recall and rerun the command that
+#    created it (two entries back).
+type rm /tmp/r3\n
+raw kk.S.
+
+# 5. Stick: from 'q', stick right types 'w'; stick up from 'w' types '3'.
+# EXPECT r5 qw3
+type echo q
+raw XA
+at 1 2
+raw YA
+at 0 2
+type  > /tmp/r5\n
+
+# 6. Fill the screen so the cursor is at the bottom: the overlay must move
+#    to the top and survive the scrolling.
+type seq 40\n
+raw w P
+
+# 7. Hide with Z: A must type nothing; then show again and type.
+# EXPECT r6 done
+raw Z.A.P.Z.
+type echo done > /tmp/r6\n
+raw w

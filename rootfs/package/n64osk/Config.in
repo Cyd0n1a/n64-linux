@@ -1,0 +1,7 @@
+config BR2_PACKAGE_N64OSK
+	bool "n64osk"
+	help
+	  On-screen keyboard for the N64 console: the controller selects
+	  keys on an overlay and types them through a uinput virtual
+	  keyboard. Needs CONFIG_INPUT_UINPUT and CONFIG_FB_DEVICE in the
+	  kernel. Source: userland/n64osk in this repository.

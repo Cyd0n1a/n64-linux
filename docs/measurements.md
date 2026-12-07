@@ -22,6 +22,7 @@ Buildroot uses, paired with Ubuntu's binutils 2.42 instead of the pinned
 | of which `.init.text` + `.init.data` (freed after boot) | 86,152 + 46,656 = 132,808 B |
 | `vmlinux.32` load range (physical) | 0x00101000 - 0x004162D4 |
 | ISA check | 0 errors, 4 warnings (emulated `rdhwr`), 310 findings allowed by `kernel/isa-allow.txt` |
+| With `INPUT_MISC`, `INPUT_UINPUT`, `FB_DEVICE` for n64osk (7 Dec) | 2,083,512 / 887,960 / 221,908 B = 3,193,380 B (+4,100 B); ISA check unchanged |
 | Root filesystem | not built in the sandbox (downloads blocked) |
 
 Experiment, not part of the build: adding a `mach-n64/cpu-feature-overrides.h`

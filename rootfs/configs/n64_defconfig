@@ -46,6 +46,8 @@ BR2_ROOTFS_OVERLAY="$(BR2_EXTERNAL_N64LINUX_PATH)/overlay"
 # BusyBox (enabled by default) with Buildroot's default applet set, which
 # includes sh, init, mount, ls, cat, dmesg, free, top and ps.
 BR2_PACKAGE_EVTEST=y
+# On-screen keyboard (rootfs/package/n64osk, source in userland/n64osk).
+BR2_PACKAGE_N64OSK=y
 
 # --- Root filesystem image -----------------------------------------------------
 # squashfs, XZ (decision D3). 64 KiB blocks: the kernel's squashfs read and

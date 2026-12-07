@@ -1,9 +1,11 @@
 # /etc/inittab - BusyBox init (DESIGN.md 6.5)
 #
-# The console is whatever the kernel command line selects (console=tty0,
-# the framebuffer, by default), so this follows a later USB console too.
+# The shell runs on tty1, the framebuffer console's first VT, rather than
+# on "console": the kernel never makes /dev/console a controlling terminal
+# (drivers/tty/tty_io.c), so a shell there has no job control and Ctrl-C
+# interrupts nothing.
 
 ::sysinit:/etc/init.d/rcS
-console::respawn:-/bin/sh
+tty1::respawn:-/bin/sh
 ::ctrlaltdel:/sbin/reboot
 ::shutdown:/bin/umount -a -r

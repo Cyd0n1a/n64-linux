@@ -1,0 +1,3 @@
+n64osk
+*.o
+tests/test_osk

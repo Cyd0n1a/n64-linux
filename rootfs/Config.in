@@ -1,1 +1,2 @@
-# Options local to this tree (none yet).
+# Packages local to this tree.
+source "$BR2_EXTERNAL_N64LINUX_PATH/package/n64osk/Config.in"

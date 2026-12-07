@@ -12,6 +12,12 @@ ln -s ../run/lock /var/lock
 
 hostname -F /etc/hostname
 
+# On-screen keyboard: controller input for the console (userland/n64osk).
+# It reports and exits if no controller is connected.
+if [ -x /usr/sbin/n64osk ]; then
+	/usr/sbin/n64osk -b
+fi
+
 # Boot-time report used by docs/measurements.md (DESIGN.md 11):
 # seconds since kernel start, then memory.
 echo "N64 Linux: uptime $(cut -d' ' -f1 /proc/uptime) s"

@@ -4,6 +4,7 @@
 #   make kernel            out/kernel/vmlinux.32 (phase 1)
 #   make rootfs            out/rootfs/rootfs.squashfs (phase 1)
 #   make check             unit tests, plus check-isa over built artefacts
+#   make osk-qemu-test     on-screen keyboard end-to-end test (QEMU x86-64)
 #   make docker-<target>   run any target inside the pinned build container
 #
 # Targets for later phases exist so the interface is stable; they fail
@@ -16,7 +17,7 @@ OUT ?= $(TOP)/out
 export OUT
 PYTHON ?= python3
 
-.PHONY: all toolchains toolchain-libdragon toolchain-linux loader kernel rootfs \
+.PHONY: all toolchains toolchain-libdragon toolchain-linux loader kernel rootfs osk-qemu-test \
         rom check test check-isa-artefacts measure-static clean distclean \
         docker-image docker-pin docker-shell
 
@@ -34,6 +35,12 @@ toolchain-linux:
 
 test:
 	$(PYTHON) -m unittest discover -s $(TOP)/tools/tests
+	$(MAKE) -C $(TOP)/userland/n64osk test
+
+# On-screen keyboard end-to-end test under QEMU x86-64 (needs make kernel
+# for the source tree; see userland/n64osk/tests/qemu/run.sh).
+osk-qemu-test:
+	$(TOP)/userland/n64osk/tests/qemu/run.sh
 
 # ISA-check whatever has been built so far. The kernel is checked with
 # kernel/isa-allow.txt (runtime-guarded code for absent CPU features);

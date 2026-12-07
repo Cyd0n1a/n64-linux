@@ -48,6 +48,10 @@ section 15 plus practical notes. If the two disagree, DESIGN.md wins.
 - Patches to Buildroot itself go in `rootfs/buildroot-patches/`. Patches
   to Buildroot packages go in `rootfs/patches/<package>/<version>/`
   (`BR2_GLOBAL_PATCH_DIR`).
+- `userland/` holds project-written target programs, built by local
+  Buildroot packages in `rootfs/package/`. `make test` runs their host
+  unit tests; `make osk-qemu-test` runs the on-screen keyboard end to end
+  under QEMU (needs qemu-system-x86_64, busybox-static and libelf headers).
 - The libdragon submodule URL points at upstream until the D1 mirror
   exists. Repoint with `git submodule set-url third_party/libdragon <url>`;
   the pinned commit does not change.
