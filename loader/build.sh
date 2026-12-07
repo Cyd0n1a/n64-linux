@@ -56,7 +56,7 @@ make -C "$LB" -j"$JOBS"
 
 # --- 4. Build-time checks ----------------------------------------------------------
 python3 "$TOP/tools/check-loader.py" "$LB/build/n64boot.elf" "$LB/n64boot.z64"
-python3 "$TOP/tools/check-isa.py" -q "$LB/build/n64boot.elf"
+python3 "$TOP/tools/check-isa.py" -q --allow "$TOP/loader/isa-allow.txt" "$LB/build/n64boot.elf"
 
 cp "$LB/n64boot.z64" "$DEST/n64boot.z64"
 cp "$LB/build/n64boot.elf" "$DEST/n64boot.elf"

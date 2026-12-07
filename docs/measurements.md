@@ -34,3 +34,20 @@ UserLocal and MIPS32/64 release support absent reduced the total to
 
 | Date | Kernel | Config sha256 | Toolchain | size vmlinux (t/d/b) | MemTotal | MemFree | MemAvailable | Slab | Boot, hardware | Boot, ares |
 |---|---|---|---|---|---|---|---|---|---|---|
+
+## Phase 2, static (loader and ROM)
+
+Built 7 December 2026 in the development sandbox with a **stand-in libdragon
+toolchain** (GCC 16.2.0 from the release tag, newlib 4.4.0.20231231 and
+binutils 2.42 from Ubuntu's source packages, libdragon's configure options),
+because the pinned toolchain's downloads are blocked there. libdragon itself
+is the pinned commit 39d0d609. Repeat with `make loader` on the pinned
+toolchain before comparing.
+
+| Item | Value |
+|---|---|
+| Loader image end (`end`) | 0x8002DAA8: 186 KiB image, 0xD3558 (845 KiB) below the kernel load address |
+| Heap reserve required by the build check | 0xA8000 (672 KiB); console framebuffers 614,400 B |
+| Loader ROM (`n64boot.z64`: header, IPL3, compressed ELF) | 147,456 B, 14 % of the 1 MiB before the directory |
+| ISA check | 0 errors, 5 EMUX instructions allowed (`loader/isa-allow.txt`) |
+| Test ROM (real loader and kernel, placeholder rootfs) | 8 MiB; kernel ELF 3,484,368 B at 0x110000; `inspect-rom.py` valid, libdragon prod IPL3 |

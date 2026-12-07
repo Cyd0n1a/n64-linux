@@ -1,0 +1,15 @@
+# ISA allow-list for n64boot (check-isa.py --allow; DESIGN.md 6.2).
+#
+# libdragon's EMUX emulator extensions (third_party/libdragon/include/emux.h,
+# https://hackmd.io/SOLBoD6XSn-_WRdwtlMs9A): opcodes in the COP0 CO space
+# that EMUX-aware emulators interpret and that libdragon relies on the
+# VR4300 treating as no-ops. Detection (EMUX_XDETECT, encoded like WAIT)
+# reads back zero on hardware; the other opcodes run only after detection
+# reports the feature, apart from the EMUX_XIOCTL in _abort. Present in
+# every libdragon ROM. They run only in the loader, never under Linux.
+# Confirm on hardware in phase 3 (the loader boots past debug_init).
+
+_abort             reserved   # EMUX_XIOCTL
+emux_write         reserved   # EMUX_XLOG, after detection
+debug_init_emulog  reserved   # EMUX_XDETECT
+__inspector_init   reserved   # EMUX_XDETECT, then EMUX_XEXCEPTION if supported

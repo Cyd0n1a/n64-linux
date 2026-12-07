@@ -60,7 +60,7 @@ check-isa-artefacts:
 		echo "check-isa: no built artefacts yet"; fi
 	$(if $(strip $(ISA_SMOKE)),$(CHECK_ISA) $(ISA_SMOKE))
 	$(if $(strip $(ISA_KERNEL)),$(CHECK_ISA) --allow $(TOP)/kernel/isa-allow.txt $(ISA_KERNEL))
-	$(if $(strip $(ISA_LOADER)),$(CHECK_ISA) $(ISA_LOADER))
+	$(if $(strip $(ISA_LOADER)),$(CHECK_ISA) --allow $(TOP)/loader/isa-allow.txt $(ISA_LOADER))
 	$(if $(strip $(ISA_ROOTFS)),$(CHECK_ISA) $(ISA_ROOTFS))
 
 check: test check-isa-artefacts

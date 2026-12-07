@@ -157,7 +157,7 @@ Build-time checks (fail the build):
 - Loader `end` symbol below 0x80101000 minus a configurable heap reserve. *Corrected (phase 2):* default 0xA8000 (672 KiB), not 256 KiB. libdragon's `console_init()` alone allocates two 640x240 16-bit framebuffers (614,400 bytes) from the low heap; the stack is at the top of RAM, not in this region (section 4).
 - Loader links against the pinned libdragon only: `loader/build.sh` checks the submodule commit and builds libdragon from it into the toolchain prefix.
 - Loader ROM (libdragon header, IPL3 and compressed loader ELF) fits below the directory at 0x100000.
-- `check-isa.py` passes on the loader ELF.
+- `check-isa.py` passes on the loader ELF, with `loader/isa-allow.txt`: five instructions in libdragon's EMUX emulator extensions (`_abort`, `emux_write`, `debug_init_emulog`, `__inspector_init`), COP0 opcodes that libdragon relies on the VR4300 treating as no-ops (risk R14).
 
 *Implementation (phase 2):* the ROM and kernel rules live in `loader/bootlogic.c`, which has no libdragon dependency. `tools/tests/test_loader_logic.py` builds it for the host and checks that it accepts and rejects exactly the ROMs `tools/romlib.py` does, and produces the same load plan and argv (including 300 random header mutations and the real `vmlinux.32`). `loader/n64boot.c` does the I/O. The steps run in the order 1, 2, 3, 5, 4, 7, 6, 8, since step 4 needs the kernel range from step 5 and a bad command line should fail before the copy. Every PI DMA is wrapped in D-cache writeback-invalidate and invalidate of the destination. Besides the stack, L2 checks libdragon's exported heap bounds: `__heap_end` (growing up) must be below the kernel and `__heap_top` (top-of-memory allocations, growing down) above it.
 
@@ -324,6 +324,7 @@ Claude Code is unlikely to be able to run ares or touch hardware. When a phase n
 | R11 | musl reads the thread pointer with `rdhwr $3, $29`, which the VR4300 lacks, so every TLS access traps into kernel emulation | `check-isa.py` reports these as warnings; measure the cost in phase 4 before deciding whether a musl change is worth it |
 | R12 | The kernel contains 310 non-MIPS III instructions in generic code for CPU features the VR4300 lacks (DSP, MT, MSA, XPA, MIPS32 CP0 select registers, WAIT). Reached only after runtime CPU probing finds the feature, which it does not for `CPU_R4300` | Phase 1 allows them by function and category in `kernel/isa-allow.txt`. Experiment: a `mach-n64/cpu-feature-overrides.h` declaring the features absent removes 213 of them and 94 KB of kernel; candidate kernel patch for phase 4 or 5 |
 | R13 | No keyboard driver is configured and the controller is not a keyboard, so the shell on the framebuffer console accepts no input | *Addressed* by the on-screen keyboard (6.7); confirm on hardware in phase 3 |
+| R14 | libdragon's EMUX emulator extensions (COP0 opcodes, present in every libdragon ROM) assume the VR4300 ignores them; the loader executes the detection opcode in `debug_init` and `__inspector_init` | Allowed by function in `loader/isa-allow.txt`; phase 3 confirms on hardware (the loader prints past `debug_init`). If it faults, drop `DEBUG_FEATURE_LOG_EMU` |
 
 ## 13. Open decisions (human lead)
 
