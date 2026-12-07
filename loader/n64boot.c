@@ -10,8 +10,14 @@
  * Every failure halts with a one-line reason on screen and in the debug
  * log (emulator or flashcart USB), and the failing value in hex.
  */
-#include <libdragon.h>
+/* Only the libdragon headers used (libdragon.h pulls in the graphics
+ * headers, which do not build cleanly with -Wextra). */
+#include <console.h>
+#include <debug.h>
+#include <dma.h>
+#include <interrupt.h>
 #include <mi.h>
+#include <n64sys.h>
 #include <stdarg.h>
 #include <stdio.h>
 #include <string.h>
