@@ -18,7 +18,7 @@ pgrep -f "Xvfb $DISPLAY" >/dev/null || { Xvfb "$DISPLAY" -screen 0 1280x960x24 >
 pkill -x ares || true; sleep 0.5
 
 # Pad button -> ares X keyboard input index (ruby/input/keyboard/xlib.cpp).
-map=(Up=84 Down=85 Left=86 Right=87 A=35 B=36 Start=89 Z=60 L=51 R=58
+map=(Up=84 Down=85 Left=86 Right=87 A=35 B=36 Start=89 Z=60 L=51 R=57
      C-Up=43 C-Down=45 C-Left=44 C-Right=46)
 args=()
 for m in "${map[@]}"; do
