@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| Status | Draft for implementation; section 4 verified against source; phase 1, on-screen keyboard and phase 2 recorded; licences decided; phase 3 ares smoke test and first hardware boot recorded (revision 8) |
+| Status | Draft for implementation; section 4 verified against source; phase 1, on-screen keyboard and phase 2 recorded; licences decided; phase 3 ares smoke test and first hardware boot recorded; overscan border (revision 9) |
 | Date | 6 December 2026 |
 | Audience | Claude Code (implementer) and the human project lead (reviewer, hardware tester) |
 | Target | Nintendo 64 retail console with 8 MiB RDRAM (Expansion Pak), flashcart boot |
@@ -213,6 +213,7 @@ Top-level `Makefile` with targets: `toolchains`, `loader`, `kernel`, `rootfs`, `
 - Draws a 40 x 5-row keyboard (320 x 56 pixels with the 8x8 console font) directly on `/dev/fb0`, over the console's own pixels, in whichever half of the screen does not hold the cursor. The console text buffer is never modified. Shrinking the console instead is impossible: fbcon only resizes a visible console by changing the video mode, and simplefb has none to offer (`fbcon_resize`).
 - Types the selected key through a `uinput` virtual keyboard. The VT keyboard handler binds to it like a real keyboard, so Ctrl, Shift, arrows and keymaps behave normally. n64joy's own button codes are all `BTN_*` (above `BTN_MISC`), so the VT handler ignores the controller itself.
 - Redraws when `/dev/vcsa` reports a console update (poll `POLLPRI`), after output settles for 30 ms or at most every 200 ms. Hiding the overlay writes the covered rows of `/dev/vcsa` back unchanged, which makes fbcon repaint them.
+- Fits the framebuffer width: with a border (`n64_border=`) the keys shrink and the glyphs keep their size (`osk_fits`, `osk_render_line_w`).
 - Draws with a built-in 8x8 font (`font8x8.c`: ASCII from the public-domain font8x8 by Daniel Hepper, arrows drawn for the project) and takes the console's character cell height from `/dev/vcsa` rows and the framebuffer height. *Corrected (phase 3):* reading the console's own font with `KDFONTOP` was the first design, but `KD_FONT_OP_GET` makes the kernel `kvzalloc()` its maximum font size (512 glyphs x 64 x 128, 4 MiB) whatever the request, which on the N64 ends in the OOM killer (`drivers/tty/vt/vt.c`, `con_font_get`).
 - Controls: stick or D-pad move, A types, B Backspace, Start Enter, C buttons arrows, L and R hold Shift and Ctrl (on-screen Shf and Ctl keys are one-shot), Z shows or hides. While hidden only Z is acted on, so other programs can use the controller. n64joy reports stick up as positive Y, unlike the evdev convention; n64osk follows n64joy.
 - Kernel requirements: `INPUT_MISC`, `INPUT_UINPUT`, `FB_DEVICE` (4,100 bytes of kernel in total). Started by `rcS` with `-b`; exits with a message if no controller is connected.
@@ -221,6 +222,8 @@ Top-level `Makefile` with targets: `toolchains`, `loader`, `kernel`, `rootfs`, `
 ## 7. Phase 2 kernel work
 
 Each item is a patch series in `kernel/patches/`, written in upstream style and tested on ares before hardware.
+
+*Phase 3:* `0001-MIPS-n64-add-n64_border.patch` (overscan border, R16) came first, ahead of this list, because displays cut off the console. It has no `Signed-off-by:`: the Developer's Certificate of Origin has to be given by the human lead, who adds the line before any upstream submission (checkpatch reports nothing else).
 
 ### 7.1 MI interrupt demultiplexer (priority 1)
 
@@ -330,7 +333,7 @@ Claude Code is unlikely to be able to touch hardware. When a phase needs a boot 
 | R13 | No keyboard driver is configured and the controller is not a keyboard, so the shell on the framebuffer console accepts no input | *Addressed* by the on-screen keyboard (6.7); confirmed on hardware (18 Dec 2026) |
 | R14 | libdragon's EMUX emulator extensions (COP0 opcodes, present in every libdragon ROM) assume the VR4300 ignores them; the loader executes the detection opcode in `debug_init` and `__inspector_init` | Allowed by function in `loader/isa-allow.txt`; phase 3 confirms on hardware (the loader prints past `debug_init`). If it faults, drop `DEBUG_FEATURE_LOG_EMU` *Confirmed harmless on hardware (18 Dec 2026).* |
 | R15 | Memory at the shell prompt is tight: on ares with the smoke-test rootfs, `MemAvailable` 1,528 KiB, slab 1,784 KiB, and `rcS` took about 7 s (kernel to `init` 1.2 s), which looks like squashfs page cache thrashing. The printk buffer alone is 576 KiB (`LOG_BUF_SHIFT=17`: 128 KiB text plus 448 KiB metadata) | Phase 4: measure and trim (log buffer, slab, kernel stacks, D3 compressor); see `docs/logs/2026-12-07-ares-smoke/` |
-| R16 | The 320x240 console uses the whole VI frame, and displays overscan it. *Confirmed on hardware (18 Dec 2026):* a TV cuts about half of the first column; a monitor cuts about one and a half columns on the left and the top character row | Options (decision with the human lead): a kernel patch to `arch/mips/n64/init.c` describing a title-safe sub-rectangle of the framebuffer to simplefb (for example 304x224, 38x28 characters, black border), ideally with a boot parameter; or VI scaling to shrink the picture (keeps 40x30, softer text) |
+| R16 | The 320x240 console uses the whole VI frame, and displays overscan it. *Confirmed on hardware (18 Dec 2026):* a TV cuts about half of the first column; a monitor cuts about one and a half columns on the left and the top character row | *Addressed* by kernel patch 0001 (`n64_border=`): the framebuffer given to simplefb is a window inside the displayed frame with a black border. The built-in command line sets 16,8,16,8 (288x224, 36x28 characters); the loader's tokens override it. n64osk shrinks its keys to the narrower framebuffer (down to about 262 px). The border is fixed at boot: simplefb cannot change geometry at run time |
 
 ## 13. Open decisions (human lead)
 
