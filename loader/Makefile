@@ -19,6 +19,8 @@ OBJS = $(BUILD_DIR)/n64boot.o $(BUILD_DIR)/bootlogic.o
 n64boot.z64: N64_ROM_TITLE = "N64 Linux"
 # EverDrive header flag; ignored by other carts and emulators.
 n64boot.z64: N64_ROM_EXPANSIONPAK = required
+# Overscan border setting (n64boot.c, border_setup).
+n64boot.z64: N64_ROM_SAVETYPE = eeprom4k
 
 $(BUILD_DIR)/n64boot.elf: $(OBJS)
 

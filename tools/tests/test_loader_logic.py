@@ -194,5 +194,21 @@ class LoaderLogicTests(unittest.TestCase):
             self.agree(reseal(rom), label="mutation %d" % i)
 
 
+@unittest.skipUnless(CC, "no host C compiler")
+class LoaderBorderTests(unittest.TestCase):
+    """The loader's overscan border logic (loader/tests/bordertest.c)."""
+
+    def test_bordertest(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            exe = os.path.join(tmp, "bordertest")
+            subprocess.run([CC, "-std=gnu11", "-O1", "-Wall", "-Wextra", "-Werror",
+                            "-I", LOADER, "-o", exe,
+                            os.path.join(LOADER, "tests", "bordertest.c"),
+                            os.path.join(LOADER, "bootlogic.c")], check=True)
+            r = subprocess.run([exe], capture_output=True, text=True)
+            self.assertEqual(r.returncode, 0, r.stderr + r.stdout)
+            self.assertIn(" 0 failures", r.stdout)
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -254,3 +254,87 @@ int boot_build_args(const struct boot_dir *d, char *buf, size_t size,
 	}
 	return argc;
 }
+
+int boot_append_arg(char *buf, size_t size, int *offsets, int argc, int max,
+		    const char *s, char *err)
+{
+	size_t used = 0;
+
+	if (argc > 0)
+		used = (size_t)offsets[argc - 1] + strlen(buf + offsets[argc - 1]) + 1;
+	if (add_arg(buf, size, &used, offsets, &argc, max, s, strlen(s), err))
+		return -1;
+	return argc;
+}
+
+const struct boot_border boot_border_default = { { 16, 8, 16, 8 } };
+
+int boot_border_valid(const struct boot_border *b)
+{
+	return b->side[BORDER_LEFT] + b->side[BORDER_RIGHT] <= BORDER_MAX_H &&
+	       b->side[BORDER_TOP] + b->side[BORDER_BOTTOM] <= BORDER_MAX_V;
+}
+
+void boot_border_encode(const struct boot_border *b, uint8_t block[8])
+{
+	unsigned int sum = 0, i;
+
+	block[0] = 'N';
+	block[1] = 'B';
+	block[2] = BORDER_VERSION;
+	for (i = 0; i < 4; i++)
+		block[3 + i] = b->side[i];
+	for (i = 0; i < 7; i++)
+		sum += block[i];
+	block[7] = (uint8_t)(0xff - (sum & 0xff));
+}
+
+int boot_border_decode(const uint8_t block[8], struct boot_border *b)
+{
+	struct boot_border t;
+	unsigned int sum = 0, i;
+
+	for (i = 0; i < 8; i++)
+		sum += block[i];
+	if (block[0] != 'N' || block[1] != 'B' || block[2] != BORDER_VERSION ||
+	    (sum & 0xff) != 0xff)
+		return -1;
+	for (i = 0; i < 4; i++)
+		t.side[i] = block[3 + i];
+	if (!boot_border_valid(&t))
+		return -1;
+	*b = t;
+	return 0;
+}
+
+int boot_border_token(const struct boot_border *b, char *buf, size_t size)
+{
+	int n = snprintf(buf, size, "n64_border=%u,%u,%u,%u",
+			 b->side[0], b->side[1], b->side[2], b->side[3]);
+
+	return n < 0 || (size_t)n >= size ? -1 : n;
+}
+
+int boot_border_move(struct boot_border *b, int edge, int dx, int dy)
+{
+	struct boot_border t = *b;
+	int v, d;
+
+	switch (edge) {
+	case BORDER_LEFT:	d = dx;		break;
+	case BORDER_RIGHT:	d = -dx;	break;
+	case BORDER_TOP:	d = dy;		break;
+	case BORDER_BOTTOM:	d = -dy;	break;
+	default:		return 0;
+	}
+	if (!d)
+		return 0;
+	v = t.side[edge] + d * BORDER_STEP;
+	if (v < 0 || v > 255)
+		return 0;
+	t.side[edge] = (uint8_t)v;
+	if (!boot_border_valid(&t))
+		return 0;
+	*b = t;
+	return 1;
+}

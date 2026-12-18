@@ -38,7 +38,7 @@
 #define ELF_HEAD_SIZE		4096u	/* ELF header and program headers */
 #define MAX_SEGMENTS		8
 #define MAX_ARGS		64
-#define ARGBUF_SIZE		(DIR_CMDLINE_SIZE + 64)
+#define ARGBUF_SIZE		(DIR_CMDLINE_SIZE + 96)	/* + n64boot, n64cart.*, n64_border= */
 
 #define BOOT_ERR_SIZE		128
 
@@ -81,5 +81,51 @@ int boot_elf_plan(const uint8_t *head, size_t head_len, uint32_t kernel_size,
  */
 int boot_build_args(const struct boot_dir *d, char *buf, size_t size,
 		    int *offsets, int max, char *err);
+
+/*
+ * Append one more argument to an argv built by boot_build_args (argc
+ * strings so far). Returns the new argc, or -1 with a message in err.
+ */
+int boot_append_arg(char *buf, size_t size, int *offsets, int argc, int max,
+		    const char *s, char *err);
+
+/*
+ * Overscan border (DESIGN.md 6.2, R16): pixels kept black on each side of
+ * the 320x240 picture, passed to the kernel as n64_border=. Saved in
+ * EEPROM block BORDER_EEPROM_BLOCK as: 'N' 'B' version left top right
+ * bottom check, where check makes the eight bytes sum to 0xff.
+ */
+#define BORDER_EEPROM_BLOCK	0
+#define BORDER_VERSION		1
+#define BORDER_FB_W		320
+#define BORDER_FB_H		240
+#define BORDER_FB_BYTES		(BORDER_FB_W * BORDER_FB_H * 2)
+#define BORDER_MAX_H		56	/* left + right: n64osk needs >= 264 px */
+#define BORDER_MAX_V		64	/* top + bottom */
+#define BORDER_STEP		2
+
+enum { BORDER_LEFT, BORDER_TOP, BORDER_RIGHT, BORDER_BOTTOM };
+
+struct boot_border {
+	uint8_t side[4];		/* left, top, right, bottom */
+};
+
+/* Built-in default, the kernel command line's n64_border= (kernel/n64.config). */
+extern const struct boot_border boot_border_default;
+
+int boot_border_valid(const struct boot_border *b);
+void boot_border_encode(const struct boot_border *b, uint8_t block[8]);
+/* 0 and *b set if block holds a valid saved border, else -1. */
+int boot_border_decode(const uint8_t block[8], struct boot_border *b);
+/* "n64_border=l,t,r,b" into buf; returns its length, or -1 if too small. */
+int boot_border_token(const struct boot_border *b, char *buf, size_t size);
+/*
+ * Move one edge of the picture one step in a D-pad direction (dx, dy in
+ * -1..1, y down): the left edge follows dx, so dx = 1 widens the left
+ * border; the right edge follows dx too, so dx = 1 narrows the right
+ * border. Returns 1 if the border changed, 0 if the move would leave the
+ * limits or does not apply to that edge.
+ */
+int boot_border_move(struct boot_border *b, int edge, int dx, int dy);
 
 #endif
