@@ -1,2 +1,3 @@
 # Kernel patch series, applied in order by kernel/build.sh.
-# Phase 1: no project patches.
+# Phase 3: overscan border (DESIGN.md R16).
+0001-MIPS-n64-add-n64_border.patch

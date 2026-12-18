@@ -1,0 +1,140 @@
+From 720d379eb9aa65c960aee2c759b3015edb1d7914 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Fri, 18 Dec 2026 17:49:07 +0000
+Subject: [PATCH] MIPS: n64: add n64_border= to keep the console out of the
+ overscan
+
+Televisions and many monitors overscan the 320x240 picture, so the
+first and last character columns, and on some displays the top row, of
+the framebuffer console are cut off.
+
+Add a boot parameter giving a border in pixels, for all four sides or
+for each. The framebuffer registered with simplefb becomes a window
+inside the displayed one, with the full line stride, and the border
+stays black. Allocate one spare line so that a window starting right of
+the left edge still spans whole lines. The default is no border, as
+before.
+---
+ .../admin-guide/kernel-parameters.txt         |  6 ++
+ arch/mips/n64/init.c                          | 57 ++++++++++++++++---
+ 2 files changed, 56 insertions(+), 7 deletions(-)
+
+diff --git a/Documentation/admin-guide/kernel-parameters.txt b/Documentation/admin-guide/kernel-parameters.txt
+index b92d84e33..f0bc2c3df 100644
+--- a/Documentation/admin-guide/kernel-parameters.txt
++++ b/Documentation/admin-guide/kernel-parameters.txt
+@@ -4297,6 +4297,12 @@ Kernel parameters
+ 
+ 	n2=		[NET] SDL Inc. RISCom/N2 synchronous serial card
+ 
++	n64_border=	[MIPS] Nintendo 64: border in pixels around the
++			framebuffer console, kept black, for displays that
++			overscan the 320x240 picture.
++			Format: <all> or <left>,<top>,<right>,<bottom>
++			Default: 0 (the console uses the whole picture).
++
+ 	netdev=		[NET] NE2000 ISA network devices parameters
+ 			Format: <irq>,<io>,<mem_start>,<mem_end>,<name>
+ 
+diff --git a/arch/mips/n64/init.c b/arch/mips/n64/init.c
+index 66ec28ab4..88ac12509 100644
+--- a/arch/mips/n64/init.c
++++ b/arch/mips/n64/init.c
+@@ -5,6 +5,7 @@
+  *  Copyright (C) 2021	Lauri Kasanen
+  */
+ #include <linux/init.h>
++#include <linux/kernel.h>
+ #include <linux/ioport.h>
+ #include <linux/irq.h>
+ #include <linux/memblock.h>
+@@ -66,6 +67,43 @@ static const u32 ntsc_320[] __initconst = {
+ 	0x00000200, 0x00000400
+ };
+ 
++/*
++ * Televisions and many monitors overscan the 320x240 picture and cut off
++ * its edges. n64_border= keeps the console out of them: the framebuffer
++ * handed to simplefb is a window inside the displayed one, and the
++ * border around it stays black.
++ *
++ *   n64_border=<pixels>                       all four sides
++ *   n64_border=<left>,<top>,<right>,<bottom>
++ */
++#define MIN_FB_SIZE 64
++
++static unsigned int n64_border[4] __initdata;	/* left, top, right, bottom */
++
++static int __init n64_border_setup(char *s)
++{
++	int ints[5];
++	unsigned int i;
++
++	get_options(s, ARRAY_SIZE(ints), ints);
++	if (ints[0] != 1 && ints[0] != 4)
++		goto bad;
++	for (i = 1; i <= ints[0]; i++)
++		if (ints[i] < 0)
++			goto bad;
++	for (i = 0; i < 4; i++)
++		n64_border[i] = ints[ints[0] == 1 ? 1 : i + 1];
++	if (n64_border[0] + n64_border[2] > W - MIN_FB_SIZE ||
++	    n64_border[1] + n64_border[3] > H - MIN_FB_SIZE)
++		goto bad;
++	return 1;
++bad:
++	memset(n64_border, 0, sizeof(n64_border));
++	pr_warn("n64: ignoring invalid n64_border=%s\n", s);
++	return 1;
++}
++__setup("n64_border=", n64_border_setup);
++
+ #define MI_REG_BASE 0x4300000
+ #define NUM_MI_REGS 4
+ #define AI_REG_BASE 0x4500000
+@@ -78,15 +116,16 @@ static const u32 ntsc_320[] __initconst = {
+ static int __init n64_platform_init(void)
+ {
+ 	static const char simplefb_resname[] = "FB";
+-	static const struct simplefb_platform_data mode = {
+-		.width = W,
+-		.height = H,
++	struct simplefb_platform_data mode = {
++		.width = W - n64_border[0] - n64_border[2],
++		.height = H - n64_border[1] - n64_border[3],
+ 		.stride = W * 2,
+ 		.format = "r5g5b5a1"
+ 	};
+ 	struct resource res[3];
+ 	void *orig;
+ 	unsigned long phys;
++	unsigned long fb;
+ 	unsigned i;
+ 
+ 	memset(res, 0, sizeof(struct resource) * 3);
+@@ -118,8 +157,11 @@ static int __init n64_platform_init(void)
+ 
+ 	platform_device_register_simple("n64joy", -1, res, 1);
+ 
+-	/* The framebuffer needs 64-byte alignment */
+-	orig = kzalloc(W * H * 2 + 63, GFP_DMA | GFP_KERNEL);
++	/*
++	 * The framebuffer needs 64-byte alignment. One spare line, so that a
++	 * window starting right of the left edge still spans whole lines.
++	 */
++	orig = kzalloc(W * (H + 1) * 2 + 63, GFP_DMA | GFP_KERNEL);
+ 	if (!orig)
+ 		return -ENOMEM;
+ 	phys = virt_to_phys(orig);
+@@ -137,8 +179,9 @@ static int __init n64_platform_init(void)
+ 	memset(&res[0], 0, sizeof(res[0]));
+ 	res[0].flags = IORESOURCE_MEM;
+ 	res[0].name = simplefb_resname;
+-	res[0].start = phys;
+-	res[0].end = phys + W * H * 2 - 1;
++	fb = phys + (n64_border[1] * W + n64_border[0]) * 2;
++	res[0].start = fb;
++	res[0].end = fb + mode.stride * mode.height - 1;
+ 
+ 	platform_device_register_resndata(NULL, "simple-framebuffer", 0,
+ 					  &res[0], 1, &mode, sizeof(mode));
