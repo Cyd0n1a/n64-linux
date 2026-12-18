@@ -73,3 +73,14 @@ n64osk; 749,568 B squashfs (XZ, 64 KiB blocks). Details in
 | Same, before `LEGACY_PTYS` was turned off | 4,916 / 372 / 376 / 3,028 KiB |
 | Kernel start to `Run /sbin/init` | 1.16 s (ares) |
 | `rcS` uptime report | 8.76 s (ares); see R15 |
+
+## Phase 3, first hardware boot (stand-in root filesystem)
+
+Reported 18 December 2026; the ares smoke-test ROM above, before the
+`COMPAT_32BIT_TIME` fix. Details in `docs/logs/2026-12-18-hardware/`.
+
+| Item | Value |
+|---|---|
+| `rcS` uptime report | 5.21 s (hardware) against 8.76 s (ares) |
+| `free` at the prompt | total 4,916, used 2,444, free 812, buff/cache 1,660, available 1,508 KiB |
+| Controllers found by n64osk | 2 |
