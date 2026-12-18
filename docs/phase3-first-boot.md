@@ -98,6 +98,12 @@ sc64deployer upload out/n64linux.z64
 sc64deployer debug | tee sc64.log
 ```
 
+To fit the picture to the display, hold R while switching on: the loader
+shows a border screen. The C buttons choose an edge, the D-pad moves it,
+Z restores the default, B cancels and Start saves (in the cartridge's
+EEPROM save) and boots. Move each edge until its white line is just fully
+visible; later boots use the saved value without asking.
+
 Time from power-on to the `#` prompt with a stopwatch (the `uptime` figure
 rcS prints only counts from kernel start).
 
