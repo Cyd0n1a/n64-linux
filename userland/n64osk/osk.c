@@ -430,10 +430,46 @@ int osk_height(const struct osk_font *f)
 	return 1 + OSK_ROWS * row_pitch(f);
 }
 
+/* Left pixel edge of layout cell c when the overlay is `width` pixels
+ * wide: at the natural width every cell is one glyph wide; narrower, the
+ * keys shrink and the glyphs keep their size. */
+static int cell_edge(int c, int width)
+{
+	return c * width / OSK_COLS;
+}
+
+int osk_fits(const struct osk_font *f, int width)
+{
+	int r, i, x;
+
+	if (width > osk_width(f))
+		return 0;
+	for (r = 0; r < OSK_ROWS; r++) {
+		for (i = 0, x = 0; i < osk_layout[r].count; i++) {
+			const struct osk_key *k = &osk_layout[r].keys[i];
+			int inner = cell_edge(x + k->width, width) - cell_edge(x, width) - 2;
+			int len = (int)strlen(k->label);
+
+			if (k->shifted && (int)strlen(k->shifted) > len)
+				len = (int)strlen(k->shifted);
+			if (len * f->width > inner)
+				return 0;
+			x += k->width;
+		}
+	}
+	return 1;
+}
+
 void osk_render_line(const struct osk_state *s, const struct osk_font *f,
 		     int y, uint8_t *out)
 {
-	int width = osk_width(f), fw = f->width;
+	osk_render_line_w(s, f, y, out, osk_width(f));
+}
+
+void osk_render_line_w(const struct osk_state *s, const struct osk_font *f,
+		       int y, uint8_t *out, int width)
+{
+	int fw = f->width;
 	int r, ky, i, x;
 	int shift = osk_shift_active(s), ctrl = osk_ctrl_active(s);
 
@@ -447,7 +483,8 @@ void osk_render_line(const struct osk_state *s, const struct osk_font *f,
 
 	for (i = 0, x = 0; i < osk_layout[r].count; i++) {
 		const struct osk_key *k = &osk_layout[r].keys[i];
-		int x0 = x * fw + 1, x1 = (x + k->width) * fw - 1;
+		int x0 = cell_edge(x, width) + 1;
+		int x1 = cell_edge(x + k->width, width) - 1;
 		int sel = (r == s->row && i == s->col);
 		int mod = ((k->flags & OSK_F_SHIFT) && shift) ||
 			  ((k->flags & OSK_F_CTRL) && ctrl);
@@ -463,7 +500,7 @@ void osk_render_line(const struct osk_state *s, const struct osk_font *f,
 
 		if (ky >= 1 && ky <= f->height) {
 			int len = (int)strlen(label);
-			int lx = x0 - 1 + (k->width * fw - len * fw) / 2;
+			int lx = x0 - 1 + (x1 - x0 + 2 - len * fw) / 2;
 			int c;
 
 			for (c = 0; c < len; c++) {

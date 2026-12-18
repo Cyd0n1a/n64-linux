@@ -472,6 +472,45 @@ static void test_render(void)
 	}
 }
 
+static void test_render_narrow(void)
+{
+	struct osk_state s;
+	uint8_t a[OSK_COLS * 8], b[OSK_COLS * 8];
+	int h = osk_height(&font), y, x, w, n;
+	int key_top = 1 + 8 + 3;
+
+	/* Natural width: identical to osk_render_line. */
+	osk_init(&s, 1);
+	for (y = 0; y < h; y++) {
+		osk_render_line(&s, &font, y, a);
+		osk_render_line_w(&s, &font, y, b, 320);
+		CHECK(!memcmp(a, b, 320));
+	}
+
+	CHECK(osk_fits(&font, 320));
+	CHECK(osk_fits(&font, 288));		/* n64_border=16,8,16,8 */
+	CHECK(!osk_fits(&font, 321));
+	CHECK(!osk_fits(&font, 200));
+	for (w = 320; osk_fits(&font, w - 1); w--)
+		;
+	CHECK(w >= 240 && w <= 288);		/* narrowest that fits */
+
+	/* 288 px: stays inside, every pixel a palette index, and the
+	 * selected 'q' keeps all its glyph pixels inside its key. */
+	for (y = 0; y < h; y++) {
+		memset(a, 0xee, sizeof(a));
+		osk_render_line_w(&s, &font, y, a, 288);
+		for (x = 0; x < 288; x++)
+			CHECK(a[x] < OSK_C_COUNT);
+		for (x = 288; x < 320; x++)
+			CHECK_EQ(a[x], 0xee);
+	}
+	osk_render_line_w(&s, &font, key_top + 1, a, 288);
+	for (x = 4 * 288 / 40 + 1, n = 0; x < 7 * 288 / 40 - 1; x++)
+		n += a[x] == OSK_C_SEL_TEXT;
+	CHECK_EQ(n, 4);				/* 'q' = 0x71: four bits */
+}
+
 int main(void)
 {
 	init_font();
@@ -483,6 +522,7 @@ int main(void)
 	test_repeat();
 	test_stick();
 	test_render();
+	test_render_narrow();
 	printf("n64osk tests: %d checks, %d failures\n", checks, failures);
 	return failures ? 1 : 0;
 }

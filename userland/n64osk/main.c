@@ -284,7 +284,7 @@ static void draw(struct ctx *c)
 		if (r0 * c->cell_h + y >= c->fb.yres)
 			break;
 		if (y < c->height)
-			osk_render_line(&c->st, f, y, c->idx);
+			osk_render_line_w(&c->st, f, y, c->idx, c->width);
 		else
 			memset(c->idx, OSK_C_PANEL, (size_t)c->width);
 		for (x = 0; x < c->width; x++) {
@@ -390,7 +390,13 @@ int main(int argc, char **argv)
 		fail("no N64 controller found");
 	load_font(&c.font);
 	open_fb(&c.fb);
+	/* Full width, or the framebuffer's if a border (n64_border=)
+	 * narrows it: the keys shrink, the glyphs do not. */
 	c.width = osk_width(&c.font);
+	if (c.width > c.fb.xres)
+		c.width = c.fb.xres;
+	if (!osk_fits(&c.font, c.width))
+		fail("framebuffer too narrow for the keyboard");
 	c.height = osk_height(&c.font);
 	c.vcsa = open("/dev/vcsa", O_RDWR | O_CLOEXEC);
 	if (c.vcsa < 0)

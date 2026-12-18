@@ -130,4 +130,12 @@ int osk_height(const struct osk_font *f);
 void osk_render_line(const struct osk_state *s, const struct osk_font *f,
 		     int y, uint8_t *out);
 
+/* Whether every key label fits when the overlay is `width` pixels wide
+ * (at most osk_width): for framebuffers narrowed by a border. */
+int osk_fits(const struct osk_font *f, int width);
+
+/* As osk_render_line, for an overlay `width` pixels wide (osk_fits). */
+void osk_render_line_w(const struct osk_state *s, const struct osk_font *f,
+		       int y, uint8_t *out, int width);
+
 #endif
