@@ -1,4 +1,4 @@
-# N64 Linux with a libdragon boot stage
+# N64 Linux with a libdragon boot stage 🐧
 
 ![Screenshot](docs/screenshots/shell.png) <br>
 
